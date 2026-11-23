@@ -11,6 +11,8 @@ Use this topology when your workload must span multiple VPCs, and even multiple 
 
 In this topology, Combine is deployed to each VPC in your workload. Route 53 private DNS entries redirect all emulated endpoint traffic to the local Endpoint Servers.
 
+To deploy it, see [Multiple VPCs](../../../tutorials/operations-self-service-deployment/advanced-combine-deployments/1-multiple-vpcs.md#option-a-a-combine-vpc-in-each-vpc) for VPCs in one AWS Account, and [Multiple Accounts](../../../tutorials/operations-self-service-deployment/advanced-combine-deployments/2-multiple-accounts.md) for VPCs in more than one AWS Account.
+
 ## Architecture Diagram
 
 ![Multiple VPC Architecture](/aws/combine_network_architecture_multiple_vpc.png)
@@ -24,7 +26,7 @@ _NOTE: This diagram is for Combine AWS, but from a networking perspective it is 
 
 ## Disadvantages
 
-- At present, User Management can be performed only in a single designated AWS Account. Combine calls this account the "User Management Account" and calls the other AWS Accounts "Follower Accounts". (See [Add Follower Account](../../../tutorials/operations-self-service-deployment/how-to-add-follower-account.md).)
+- At present, User Management can be performed only in a single designated AWS Account. Combine calls this account the "User Management Account" and calls the other AWS Accounts "Follower Accounts". (See [Multiple Accounts](../../../tutorials/operations-self-service-deployment/advanced-combine-deployments/2-multiple-accounts.md).)
 - At present, the Alert Events for an AWS Account are displayed only on the TAP Dashboard of that AWS Account. We are designing a new architecture for the TAP Dashboard with the capability for multiple accounts and multiple tenants.
 - AWS spend is higher because additional infrastructure is deployed to each VPC.
 

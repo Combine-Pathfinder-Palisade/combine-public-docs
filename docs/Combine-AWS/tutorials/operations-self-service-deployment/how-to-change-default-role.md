@@ -18,7 +18,7 @@ Create an IAM Role with the permissions you want.
 
 Combine assumes the Default Role **by name, in the source Account of each request**. This means:
 
-- You must create the Role in every Combine-managed Account where requests may originate.
+- You must create the Role in every Combine-managed Account where requests may originate, including each Remote Account of a [Central Combine Account](advanced-combine-deployments/3-multiple-accounts-central-combine-account.md).
 - The Role must have the same name in every Account.
 
 ## Step 2: Attach the Combine Policies
@@ -65,7 +65,7 @@ If your Combine Deployment uses a User Management Account, Role assumptions are 
 }
 ```
 
-(See [Cross Account Role Assumption Through the Leader](how-to-add-follower-account.md#cross-account-role-assumption-through-the-leader).)
+(See [Cross Account Role Assumption](advanced-combine-deployments/2-multiple-accounts.md#cross-account-role-assumption).)
 
 ## Step 4: Update the Combine Policy CloudFormation Stack
 

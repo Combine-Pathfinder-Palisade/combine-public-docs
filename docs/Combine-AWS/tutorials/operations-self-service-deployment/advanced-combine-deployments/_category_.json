@@ -1,0 +1,8 @@
+{
+  "label": "Advanced Combine Deployments",
+  "position": 1,
+  "link": {
+    "type": "generated-index",
+    "description": "Deploy Combine to serve more than one VPC or more than one AWS Account."
+  }
+}

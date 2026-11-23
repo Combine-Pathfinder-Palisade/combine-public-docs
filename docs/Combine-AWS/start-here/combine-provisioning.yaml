@@ -1,103 +1,97 @@
-AWSTemplateFormatVersion: "2010-09-09"
-Description: "Combine - Provisioning - This stack creates the Combine Provisioning Role used by the Combine Support Team to deploy/maintain a Combine Deployment."
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Combine - Provisioning - This stack creates the Combine Provisioning Role used by the Combine Support Team to deploy/maintain a Combine Deployment.'
 Parameters:
-  EnablePermissionsFollowerAccountCredentials:
+  EnablePermissionsServiceAccountUserCredentials:
     Type: String
     AllowedValues:
-      - "true"
-      - "false"
-    Default: "false"
+      - 'true'
+      - 'false'
+    Default: 'true'
   ProvisioningRoleNameOverride:
     Type: String
-    Default: ""
+    Default: ''
   PrincipalAccount:
     Type: String
     AllowedValues:
-      - "true"
-      - "false"
-    Default: "true"
+      - 'true'
+      - 'false'
+    Default: 'true'
   PrincipalAccountNumberOverride:
     Type: String
-    Default: ""
+    Default: ''
   PrincipalEC2:
     Type: String
     AllowedValues:
-      - "true"
-      - "false"
-    Default: "false"
+      - 'true'
+      - 'false'
+    Default: 'false'
   ReadOnlyMode:
     Type: String
     AllowedValues:
-      - "true"
-      - "false"
-    Default: "false"
+      - 'true'
+      - 'false'
+    Default: 'false'
   DeploymentId:
     Type: String
     Default: 1
-    Description: "Used to force reread of template in some DevOps integrations"
+    Description: 'Used to force reread of template in some DevOps integrations'
 Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:
       - Label:
-          default: "Role Configuration"
+          default: 'Role Configuration'
         Parameters:
-          - EnablePermissionsFollowerAccountCredentials
+          - EnablePermissionsServiceAccountUserCredentials
           - ProvisioningRoleNameOverride
       - Label:
-          default: "Role Configuration - Principal"
+          default: 'Role Configuration - Principal'
         Parameters:
           - PrincipalAccount
           - PrincipalAccountNumberOverride
           - PrincipalEC2
       - Label:
-          default: "Customer Management"
+          default: 'Customer Management'
         Parameters:
           - ReadOnlyMode
       - Label:
-          default: "Integration"
+          default: 'Integration'
         Parameters:
           - DeploymentId
     ParameterLabels:
-      EnablePermissionsFollowerAccountCredentials:
-        default: "Enable Permissions - Follower Account Credentials"
+      EnablePermissionsServiceAccountUserCredentials:
+        default: 'Enable Permissions - Service Account User Credentials'
       ProvisioningRoleNameOverride:
-        default: "Provisioning Role - Name - Override"
+        default: 'Provisioning Role - Name - Override'
       PrincipalAccount:
-        default: "Trust Principal - Account"
+        default: 'Trust Principal - Account'
       PrincipalAccountNumberOverride:
-        default: "Trust Principal - Account - Account Number Override"
+        default: 'Trust Principal - Account - Account Number Override'
       PrincipalEC2:
-        default: "Trust Principal - EC2"
+        default: 'Trust Principal - EC2'
       ReadOnlyMode:
-        default: "Read Only Mode"
+        default: 'Read Only Mode'
       DeploymentId:
-        default: "Deployment ID"
+        default: 'Deployment ID'
 Conditions:
-  HasPermissionsFollowerAccountCredentials:
-    !And [
-      !Not [!Condition IsReadOnlyMode],
-      !Equals [!Ref EnablePermissionsFollowerAccountCredentials, "true"],
-    ]
-  HasPrincipalAccount: !Equals [!Ref PrincipalAccount, "true"]
-  HasPrincipalAccountNumberOverride:
-    !Not [!Equals [!Ref PrincipalAccountNumberOverride, ""]]
-  HasPrincipalEC2: !Equals [!Ref PrincipalEC2, "true"]
-  IsReadOnlyMode: !Equals [!Ref ReadOnlyMode, "true"]
-  HasProvisioningRoleNameOverride:
-    !Not [!Equals [!Ref ProvisioningRoleNameOverride, ""]]
+  HasPermissionsServiceAccountUserCredentials: !And [ !Not [ !Condition IsReadOnlyMode ], !Equals [ !Ref EnablePermissionsServiceAccountUserCredentials, 'true' ] ]
+  HasPrincipalAccount: !Equals [ !Ref PrincipalAccount, 'true' ]
+  HasPrincipalAccountNumberOverride: !Not [ !Equals [ !Ref PrincipalAccountNumberOverride, '' ] ]
+  HasPrincipalEC2: !Equals [ !Ref PrincipalEC2, 'true' ]
+  IsReadOnlyMode: !Equals [ !Ref ReadOnlyMode, 'true' ]
+  HasProvisioningRoleNameOverride: !Not [ !Equals [ !Ref ProvisioningRoleNameOverride, '' ] ]
 Resources:
   ProvisioningRole:
-    Type: "AWS::IAM::Role"
+    Type: 'AWS::IAM::Role'
     Properties:
       RoleName:
         !If [
           HasProvisioningRoleNameOverride,
           !Ref ProvisioningRoleNameOverride,
-          "Combine-Provisioning-Role",
+          'Combine-Provisioning-Role',
         ]
       Path: /
       AssumeRolePolicyDocument:
-        Version: "2012-10-17"
+        Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Principal:
@@ -107,54 +101,54 @@ Resources:
                   - !If
                     - HasPrincipalAccountNumberOverride
                     - !Ref PrincipalAccountNumberOverride
-                    - !FindInMap [TrustMap, !Ref "AWS::Partition", "trust"]
-                  - !Ref "AWS::NoValue"
+                    - !FindInMap [TrustMap, !Ref 'AWS::Partition', 'trust']
+                  - !Ref 'AWS::NoValue'
               Service:
                 - !If
                   - HasPrincipalEC2
-                  - "ec2.amazonaws.com"
-                  - !Ref "AWS::NoValue"
+                  - 'ec2.amazonaws.com'
+                  - !Ref 'AWS::NoValue'
             Action:
-              - "sts:AssumeRole"
+              - 'sts:AssumeRole'
       ManagedPolicyArns:
         - !If [
-            HasPermissionsFollowerAccountCredentials,
-            !Ref PolicyFollowerAccountCredentials,
-            !Ref "AWS::NoValue",
+            HasPermissionsServiceAccountUserCredentials,
+            !Ref PolicyServiceAccountUserCredentials,
+            !Ref 'AWS::NoValue',
           ]
         - !If [
             IsReadOnlyMode,
-            !Ref "AWS::NoValue",
+            !Ref 'AWS::NoValue',
             !Ref PolicyMinimalPermissionDeployment,
           ]
         - !If [
             IsReadOnlyMode,
-            !Ref "AWS::NoValue",
+            !Ref 'AWS::NoValue',
             !Ref PolicyMinimalPermissionIAM,
           ]
         - !If [
             IsReadOnlyMode,
-            !Ref "AWS::NoValue",
+            !Ref 'AWS::NoValue',
             !Ref PolicyMinimalPermissionApplicationNetworking,
           ]
         - !If [
             IsReadOnlyMode,
-            !Ref "AWS::NoValue",
+            !Ref 'AWS::NoValue',
             !Ref PolicyMinimalPermissionApplicationCompute,
           ]
         - !If [
             IsReadOnlyMode,
-            !Ref "AWS::NoValue",
+            !Ref 'AWS::NoValue',
             !Ref PolicyMinimalPermissionApplicationStorage,
           ]
         - !If [
             IsReadOnlyMode,
-            !Ref "AWS::NoValue",
+            !Ref 'AWS::NoValue',
             !Ref PolicyMinimalPermissionApplication,
           ]
-        - !Sub "arn:${AWS::Partition}:iam::aws:policy/ReadOnlyAccess"
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/ReadOnlyAccess'
   ProvisioningRoleInstanceProfile:
-    Type: "AWS::IAM::InstanceProfile"
+    Type: 'AWS::IAM::InstanceProfile'
     Condition: HasPrincipalEC2
     Properties:
       Path: /
@@ -162,7 +156,7 @@ Resources:
         !If [
           HasProvisioningRoleNameOverride,
           !Ref ProvisioningRoleNameOverride,
-          "Combine-Provisioning-Role",
+          'Combine-Provisioning-Role',
         ]
       Roles:
         - !Ref ProvisioningRole
@@ -170,551 +164,601 @@ Resources:
   # Deployment — CloudFormation, Service Quotas, SSM, STS, EC2 Instance Connect
   # ---------------------------------------------------------------------------
   PolicyMinimalPermissionDeployment:
-    Type: "AWS::IAM::ManagedPolicy"
+    Type: 'AWS::IAM::ManagedPolicy'
     Properties:
-      ManagedPolicyName: "Combine-Minimal-Permission-Deployment"
+      ManagedPolicyName: 'Combine-Minimal-Permission-Deployment'
       PolicyDocument:
-        Version: "2012-10-17"
+        Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Action:
-              - "cloudformation:CancelUpdateStack"
-              - "cloudformation:ContinueUpdateRollback"
-              - "cloudformation:CreateChangeSet"
-              - "cloudformation:CreateStack"
-              - "cloudformation:CreateStackInstances"
-              - "cloudformation:CreateStackSet"
-              - "cloudformation:CreateUploadBucket"
-              - "cloudformation:DeleteChangeSet"
-              - "cloudformation:DeleteStack"
-              - "cloudformation:DeleteStackInstances"
-              - "cloudformation:DeleteStackSet"
-              - "cloudformation:Describe*"
-              - "cloudformation:DescribeAccountLimits"
-              - "cloudformation:DetectStackDrift"
-              - "cloudformation:DetectStackResourceDrift"
-              - "cloudformation:EstimateTemplateCost"
-              - "cloudformation:ExecuteChangeSet"
-              - "cloudformation:Get*"
-              - "cloudformation:List*"
-              - "cloudformation:SetStackPolicy"
-              - "cloudformation:SignalResource"
-              - "cloudformation:StopStackSetOperation"
-              - "cloudformation:TagResource"
-              - "cloudformation:UntagResource"
-              - "cloudformation:UpdateStack"
-              - "cloudformation:UpdateStackInstances"
-              - "cloudformation:UpdateStackSet"
-              - "cloudformation:UpdateTerminationProtection"
-              - "cloudformation:ValidateTemplate"
-              - "ec2-instance-connect:*"
-              - "servicequotas:GetAWSDefaultServiceQuota"
-              - "servicequotas:GetServiceQuota"
-              - "servicequotas:ListAWSDefaultServiceQuotas"
-              - "servicequotas:ListServiceQuotas"
-              - "ssm:*Command*"
-              - "ssm:*Parameter*"
-              - "ssm:Describe*"
-              - "ssm:Get*"
-              - "ssm:StartSession"
-              - "ssm:TerminateSession"
-              - "sts:DecodeAuthorizationMessage"
-              - "servicequotas:RequestServiceQuotaIncrease"
-            Resource: "*"
-          # S3 — scoped to cf-templates-* buckets (CloudFormation template staging)
+              - 'cloudformation:CancelUpdateStack'
+              - 'cloudformation:ContinueUpdateRollback'
+              - 'cloudformation:CreateChangeSet'
+              - 'cloudformation:CreateStack'
+              - 'cloudformation:CreateStackInstances'
+              - 'cloudformation:CreateStackSet'
+              - 'cloudformation:CreateUploadBucket'
+              - 'cloudformation:DeleteChangeSet'
+              - 'cloudformation:DeleteStack'
+              - 'cloudformation:DeleteStackInstances'
+              - 'cloudformation:DeleteStackSet'
+              - 'cloudformation:Describe*'
+              - 'cloudformation:DescribeAccountLimits'
+              - 'cloudformation:DetectStackDrift'
+              - 'cloudformation:DetectStackResourceDrift'
+              - 'cloudformation:EstimateTemplateCost'
+              - 'cloudformation:ExecuteChangeSet'
+              - 'cloudformation:Get*'
+              - 'cloudformation:List*'
+              - 'cloudformation:SetStackPolicy'
+              - 'cloudformation:SignalResource'
+              - 'cloudformation:StopStackSetOperation'
+              - 'cloudformation:TagResource'
+              - 'cloudformation:UntagResource'
+              - 'cloudformation:UpdateStack'
+              - 'cloudformation:UpdateStackInstances'
+              - 'cloudformation:UpdateStackSet'
+              - 'cloudformation:UpdateTerminationProtection'
+              - 'cloudformation:ValidateTemplate'
+              - 'ec2-instance-connect:*'
+              - 'servicequotas:GetAWSDefaultServiceQuota'
+              - 'servicequotas:GetServiceQuota'
+              - 'servicequotas:ListAWSDefaultServiceQuotas'
+              - 'servicequotas:ListServiceQuotas'
+              - 'ssm:*Command*'
+              - 'ssm:*Parameter*'
+              - 'ssm:Describe*'
+              - 'ssm:Get*'
+              - 'ssm:StartSession'
+              - 'ssm:TerminateSession'
+              - 'sts:DecodeAuthorizationMessage'
+              - 'servicequotas:RequestServiceQuotaIncrease'
+            Resource: '*'
           - Effect: Allow
             Action:
-              - "s3:CreateBucket"
-              - "s3:DeleteObject"
-              - "s3:DeleteObjectTagging"
-              - "s3:DeleteObjectVersion"
-              - "s3:DeleteObjectVersionTagging"
-              - "s3:Describe*"
-              - "s3:Get*"
-              - "s3:List*"
-              - "s3:PutObject"
-              - "s3:PutObjectTagging"
-              - "s3:PutObjectVersionTagging"
+              - 's3:CreateBucket'
+              - 's3:DeleteObject'
+              - 's3:DeleteObjectTagging'
+              - 's3:DeleteObjectVersion'
+              - 's3:DeleteObjectVersionTagging'
+              - 's3:Describe*'
+              - 's3:Get*'
+              - 's3:List*'
+              - 's3:PutObject'
+              - 's3:PutObjectTagging'
+              - 's3:PutObjectVersionTagging'
             Resource:
-              - !Sub "arn:${AWS::Partition}:s3:::cf-templates-*"
-              - !Sub "arn:${AWS::Partition}:s3:::cf-templates-*/*"
+              - !Sub 'arn:${AWS::Partition}:s3:::cf-templates-*'
+              - !Sub 'arn:${AWS::Partition}:s3:::cf-templates-*/*'
 
   # ---------------------------------------------------------------------------
   # IAM — role/policy/instance-profile management scoped to Combine resources
   # ---------------------------------------------------------------------------
   PolicyMinimalPermissionIAM:
-    Type: "AWS::IAM::ManagedPolicy"
+    Type: 'AWS::IAM::ManagedPolicy'
     Properties:
-      ManagedPolicyName: "Combine-Minimal-Permission-IAM"
+      ManagedPolicyName: 'Combine-Minimal-Permission-IAM'
       PolicyDocument:
-        Version: "2012-10-17"
+        Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Action:
-              - "iam:CreateServiceLinkedRole"
-              - "iam:Get*"
-              - "iam:List*"
-            Resource: "*"
+              - 'iam:CreateServiceLinkedRole'
+              - 'iam:Get*'
+              - 'iam:List*'
+            Resource: '*'
           - Effect: Allow
             Action:
-              - "iam:AddRoleToInstanceProfile"
-              - "iam:AttachRolePolicy"
-              - "iam:CreateInstanceProfile"
-              - "iam:CreatePolicy"
-              - "iam:CreatePolicyVersion"
-              - "iam:CreateRole"
-              - "iam:DeleteInstanceProfile"
-              - "iam:DeletePolicy"
-              - "iam:DeletePolicyVersion"
-              - "iam:DeleteRole"
-              - "iam:DeleteRolePolicy"
-              - "iam:DetachRolePolicy"
-              - "iam:PassRole"
-              - "iam:PutRolePolicy"
-              - "iam:RemoveRoleFromInstanceProfile"
-              - "iam:SetDefaultPolicyVersion"
-              - "iam:TagRole"
-              - "iam:UntagRole"
-              - "iam:UpdateAssumeRolePolicy"
-              - "iam:UpdateRole"
+              - 'iam:AddRoleToInstanceProfile'
+              - 'iam:AttachRolePolicy'
+              - 'iam:CreateInstanceProfile'
+              - 'iam:CreatePolicy'
+              - 'iam:CreatePolicyVersion'
+              - 'iam:CreateRole'
+              - 'iam:DeleteInstanceProfile'
+              - 'iam:DeletePolicy'
+              - 'iam:DeletePolicyVersion'
+              - 'iam:DeleteRole'
+              - 'iam:DeleteRolePermissionsBoundary'
+              - 'iam:DeleteRolePolicy'
+              - 'iam:DetachRolePolicy'
+              - 'iam:PassRole'
+              - 'iam:PutRolePermissionsBoundary'
+              - 'iam:PutRolePolicy'
+              - 'iam:RemoveRoleFromInstanceProfile'
+              - 'iam:SetDefaultPolicyVersion'
+              - 'iam:TagRole'
+              - 'iam:UntagRole'
+              - 'iam:UpdateAssumeRolePolicy'
+              - 'iam:UpdateRole'
             Resource:
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*Combine*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/*Combine*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*Combine*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*-WLDEVELOPER-*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*PolicyMinimalPermission*"
-              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*PolicyFollowerAccountCredentials*"
+              #
+              # NOTE: This covers the Provisioning Role.
+              #
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${AWS::StackName}*'
+              - !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${AWS::StackName}*"
+              #
+              # NOTE: This covers the Provisioning Role with a Name Override.
+              #
+              - !If [HasProvisioningRoleNameOverride, !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ProvisioningRoleNameOverride}', !Ref 'AWS::NoValue']
+              - !If [HasProvisioningRoleNameOverride, !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/${ProvisioningRoleNameOverride}', !Ref 'AWS::NoValue']
+              #
+              # NOTE: This covers the Policy needed to allow an Operator to read/write Service Account User Credentials.
+              #
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*PolicyServiceAccountUserCredentials*'
+              #
+              # NOTE: This covers the resources of the Combine Deployment itself.
+              #
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*Combine*'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/*Combine*'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*Combine*'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*-WLDEVELOPER-*'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*PolicyMinimalPermission*'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/*PolicyFollowerAccountCredentials*'
+              #
+              # NOTE: This covers the C2E Hierarchy Roles that use the exact name convention instead of the default Combine convention.
+              #
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/WLDEVELOPER'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/WLDEVELOPER-EC2'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:instance-profile/WLDEVELOPER-EC2'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/KEYMANAGER'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/BUSREADONLY'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/TECHREADONLY'
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/S3ONLY'
+          #
+          # NOTE: This covers a Customer Role whose Trust Policy must be repaired via the Combine Command [repair_combine_injected_service_principals].
+          #
+          - Effect: Allow
+            Action:
+              - 'iam:UpdateAssumeRolePolicy'
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/PROJECT_*'
   # ---------------------------------------------------------------------------
   # Application Networking — VPC, Network Firewall, Route 53, Route 53 Resolver
   # ---------------------------------------------------------------------------
   PolicyMinimalPermissionApplicationNetworking:
-    Type: "AWS::IAM::ManagedPolicy"
+    Type: 'AWS::IAM::ManagedPolicy'
     Properties:
-      ManagedPolicyName: "Combine-Minimal-Permission-App-Networking"
+      ManagedPolicyName: 'Combine-Minimal-Permission-App-Networking'
       PolicyDocument:
-        Version: "2012-10-17"
+        Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Action:
-              - "ec2:*InstanceConnectEndpoint*"
-              - "ec2:*VpcEndpoint*"
-              - "ec2:AllocateAddress"
-              - "ec2:AssignPrivateIpAddresses"
-              - "ec2:AssociateAddress"
-              - "ec2:AssociateDhcpOptions"
-              - "ec2:AssociateRouteTable"
-              - "ec2:AssociateVpcCidrBlock"
-              - "ec2:AttachInternetGateway"
-              - "ec2:AttachNetworkInterface"
-              - "ec2:AuthorizeSecurityGroupEgress"
-              - "ec2:AuthorizeSecurityGroupIngress"
-              - "ec2:CreateDhcpOptions"
-              - "ec2:CreateFlowLogs"
-              - "ec2:CreateInternetGateway"
-              - "ec2:CreateNatGateway"
-              - "ec2:CreateNetworkAcl"
-              - "ec2:CreateNetworkAclEntry"
-              - "ec2:CreateNetworkInterface"
-              - "ec2:CreateRoute"
-              - "ec2:CreateRouteTable"
-              - "ec2:CreateSecurityGroup"
-              - "ec2:CreateSubnet"
-              - "ec2:CreateTags"
-              - "ec2:CreateVpc"
-              - "ec2:DeleteDhcpOptions"
-              - "ec2:DeleteFlowLogs"
-              - "ec2:DeleteInternetGateway"
-              - "ec2:DeleteNatGateway"
-              - "ec2:DeleteNetworkAcl"
-              - "ec2:DeleteNetworkAclEntry"
-              - "ec2:DeleteNetworkInterface"
-              - "ec2:DeleteNetworkInterfacePermission"
-              - "ec2:DeleteRoute"
-              - "ec2:DeleteRouteTable"
-              - "ec2:DeleteSecurityGroup"
-              - "ec2:DeleteSubnet"
-              - "ec2:DeleteTags"
-              - "ec2:DeleteVpc"
-              - "ec2:Describe*"
-              - "ec2:DetachInternetGateway"
-              - "ec2:DetachNetworkInterface"
-              - "ec2:DisassociateAddress"
-              - "ec2:DisassociateRouteTable"
-              - "ec2:DisassociateVpcCidrBlock"
-              - "ec2:Get*"
-              - "ec2:ModifyNetworkInterfaceAttribute"
-              - "ec2:ModifySubnetAttribute"
-              - "ec2:ModifyVpcAttribute"
-              - "ec2:ReleaseAddress"
-              - "ec2:ReplaceNetworkAclAssociation"
-              - "ec2:ReplaceNetworkAclEntry"
-              - "ec2:ReplaceRoute"
-              - "ec2:ReplaceRouteTableAssociation"
-              - "ec2:RevokeSecurityGroupIngress"
-              - "network-firewall:*"
-              - "route53:ChangeResourceRecordSets"
-              - "route53:ChangeTagsForResource"
-              - "route53:CreateHostedZone"
-              - "route53:DeleteHostedZone"
-              - "route53:Get*"
-              - "route53:List*"
-              - "route53:UpdateHostedZoneComment"
-              - "route53resolver:AssociateResolverRule"
-              - "route53resolver:CreateResolverEndpoint"
-              - "route53resolver:CreateResolverRule"
-              - "route53resolver:DeleteResolverEndpoint"
-              - "route53resolver:DeleteResolverRule"
-              - "route53resolver:DisassociateResolverRule"
-              - "route53resolver:GetResolverEndpoint"
-              - "route53resolver:GetResolverRule"
-              - "route53resolver:GetResolverRuleAssociation"
-              - "route53resolver:ListResolverEndpoints"
-              - "route53resolver:ListResolverRuleAssociations"
-              - "route53resolver:ListResolverRules"
-              - "route53resolver:ListTagsForResource"
-              - "route53resolver:TagResource"
-              - "route53resolver:UntagResource"
-              - "route53resolver:UpdateResolverEndpoint"
-              - "route53resolver:UpdateResolverRule"
-            Resource: "*"
+              - 'ec2:*InstanceConnectEndpoint*'
+              - 'ec2:*VpcEndpoint*'
+              - 'ec2:AllocateAddress'
+              - 'ec2:AssignPrivateIpAddresses'
+              - 'ec2:AssociateAddress'
+              - 'ec2:AssociateDhcpOptions'
+              - 'ec2:AssociateRouteTable'
+              - 'ec2:AssociateVpcCidrBlock'
+              - 'ec2:AttachInternetGateway'
+              - 'ec2:AttachNetworkInterface'
+              - 'ec2:AuthorizeSecurityGroupEgress'
+              - 'ec2:AuthorizeSecurityGroupIngress'
+              - 'ec2:CreateDhcpOptions'
+              - 'ec2:CreateFlowLogs'
+              - 'ec2:CreateInternetGateway'
+              - 'ec2:CreateNatGateway'
+              - 'ec2:CreateNetworkAcl'
+              - 'ec2:CreateNetworkAclEntry'
+              - 'ec2:CreateNetworkInterface'
+              - 'ec2:CreateRoute'
+              - 'ec2:CreateRouteTable'
+              - 'ec2:CreateSecurityGroup'
+              - 'ec2:CreateSubnet'
+              - 'ec2:CreateTags'
+              - 'ec2:CreateVpc'
+              - 'ec2:DeleteDhcpOptions'
+              - 'ec2:DeleteFlowLogs'
+              - 'ec2:DeleteInternetGateway'
+              - 'ec2:DeleteNatGateway'
+              - 'ec2:DeleteNetworkAcl'
+              - 'ec2:DeleteNetworkAclEntry'
+              - 'ec2:DeleteNetworkInterface'
+              - 'ec2:DeleteNetworkInterfacePermission'
+              - 'ec2:DeleteRoute'
+              - 'ec2:DeleteRouteTable'
+              - 'ec2:DeleteSecurityGroup'
+              - 'ec2:DeleteSubnet'
+              - 'ec2:DeleteTags'
+              - 'ec2:DeleteVpc'
+              - 'ec2:Describe*'
+              - 'ec2:DetachInternetGateway'
+              - 'ec2:DetachNetworkInterface'
+              - 'ec2:DisassociateAddress'
+              - 'ec2:DisassociateRouteTable'
+              - 'ec2:DisassociateVpcCidrBlock'
+              - 'ec2:Get*'
+              - 'ec2:ModifyNetworkInterfaceAttribute'
+              - 'ec2:ModifySubnetAttribute'
+              - 'ec2:ModifyVpcAttribute'
+              - 'ec2:ReleaseAddress'
+              - 'ec2:ReplaceNetworkAclAssociation'
+              - 'ec2:ReplaceNetworkAclEntry'
+              - 'ec2:ReplaceRoute'
+              - 'ec2:ReplaceRouteTableAssociation'
+              - 'ec2:RevokeSecurityGroupIngress'
+              - 'network-firewall:*'
+              - 'route53:AssociateVPCWithHostedZone'
+              - 'route53:ChangeResourceRecordSets'
+              - 'route53:ChangeTagsForResource'
+              - 'route53:CreateHostedZone'
+              - 'route53:DeleteHostedZone'
+              - 'route53:DisassociateVPCFromHostedZone'
+              - 'route53:Get*'
+              - 'route53:List*'
+              - 'route53:UpdateHostedZoneComment'
+              - 'route53profiles:AssociateResourceToProfile'
+              - 'route53profiles:CreateProfile'
+              - 'route53profiles:DeleteProfile'
+              - 'route53profiles:DisassociateResourceFromProfile'
+              - 'route53profiles:Get*'
+              - 'route53profiles:List*'
+              - 'route53profiles:TagResource'
+              - 'route53profiles:UntagResource'
+              - 'route53profiles:UpdateProfileResourceAssociation'
+              - 'route53resolver:AssociateResolverEndpointIpAddress'
+              - 'route53resolver:AssociateResolverRule'
+              - 'route53resolver:CreateResolverEndpoint'
+              - 'route53resolver:CreateResolverRule'
+              - 'route53resolver:DeleteResolverEndpoint'
+              - 'route53resolver:DeleteResolverRule'
+              - 'route53resolver:DisassociateResolverEndpointIpAddress'
+              - 'route53resolver:DisassociateResolverRule'
+              - 'route53resolver:GetFirewallRuleGroup'
+              - 'route53resolver:GetResolverEndpoint'
+              - 'route53resolver:GetResolverQueryLogConfig'
+              - 'route53resolver:GetResolverRule'
+              - 'route53resolver:GetResolverRuleAssociation'
+              - 'route53resolver:ListResolverEndpoints'
+              - 'route53resolver:ListResolverRuleAssociations'
+              - 'route53resolver:ListResolverRules'
+              - 'route53resolver:ListTagsForResource'
+              - 'route53resolver:TagResource'
+              - 'route53resolver:UntagResource'
+              - 'route53resolver:UpdateResolverEndpoint'
+              - 'route53resolver:UpdateResolverRule'
+            Resource: '*'
   # ---------------------------------------------------------------------------
   # Application Compute — EC2 instances, Auto Scaling, Load Balancing, Lambda
   # ---------------------------------------------------------------------------
   PolicyMinimalPermissionApplicationCompute:
-    Type: "AWS::IAM::ManagedPolicy"
+    Type: 'AWS::IAM::ManagedPolicy'
     Properties:
-      ManagedPolicyName: "Combine-Minimal-Permission-App-Compute"
+      ManagedPolicyName: 'Combine-Minimal-Permission-App-Compute'
       PolicyDocument:
-        Version: "2012-10-17"
+        Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Action:
-              - "autoscaling:AttachInstances"
-              - "autoscaling:AttachLoadBalancers"
-              - "autoscaling:AttachLoadBalancerTargetGroups"
-              - "autoscaling:BatchDeleteScheduledAction"
-              - "autoscaling:BatchPutScheduledUpdateGroupAction"
-              - "autoscaling:CancelInstanceRefresh"
-              - "autoscaling:CompleteLifecycleAction"
-              - "autoscaling:CreateAutoScalingGroup"
-              - "autoscaling:CreateLaunchConfiguration"
-              - "autoscaling:CreateOrUpdateTags"
-              - "autoscaling:DeleteAutoScalingGroup"
-              - "autoscaling:DeleteLaunchConfiguration"
-              - "autoscaling:DeleteLifecycleHook"
-              - "autoscaling:DeleteNotificationConfiguration"
-              - "autoscaling:DeletePolicy"
-              - "autoscaling:DeleteScheduledAction"
-              - "autoscaling:DeleteTags"
-              - "autoscaling:Describe*"
-              - "autoscaling:DetachInstances"
-              - "autoscaling:DetachLoadBalancers"
-              - "autoscaling:DetachLoadBalancerTargetGroups"
-              - "autoscaling:DisableMetricsCollection"
-              - "autoscaling:EnableMetricsCollection"
-              - "autoscaling:EnterStandby"
-              - "autoscaling:ExecutePolicy"
-              - "autoscaling:ExitStandby"
-              - "autoscaling:GetPredictiveScalingForecast"
-              - "autoscaling:PutLifecycleHook"
-              - "autoscaling:PutNotificationConfiguration"
-              - "autoscaling:PutScalingPolicy"
-              - "autoscaling:PutScheduledUpdateGroupAction"
-              - "autoscaling:RecordLifecycleActionHeartbeat"
-              - "autoscaling:ResumeProcesses"
-              - "autoscaling:RollbackInstanceRefresh"
-              - "autoscaling:SetDesiredCapacity"
-              - "autoscaling:SetInstanceHealth"
-              - "autoscaling:SetInstanceProtection"
-              - "autoscaling:StartInstanceRefresh"
-              - "autoscaling:SuspendProcesses"
-              - "autoscaling:TerminateInstanceInAutoScalingGroup"
-              - "autoscaling:UpdateAutoScalingGroup"
-              - "ec2:AssociateIamInstanceProfile"
-              - "ec2:AttachVolume"
-              - "ec2:CreateKeyPair"
-              - "ec2:CreateLaunchTemplate"
-              - "ec2:CreateLaunchTemplateVersion"
-              - "ec2:CreateTags"
-              - "ec2:CreateVolume"
-              - "ec2:DeleteKeyPair"
-              - "ec2:DeleteLaunchTemplate"
-              - "ec2:DeleteLaunchTemplateVersions"
-              - "ec2:DeleteTags"
-              - "ec2:DeleteVolume"
-              - "ec2:DetachVolume"
-              - "ec2:DisassociateIamInstanceProfile"
-              - "ec2:ModifyInstanceAttribute"
-              - "ec2:ModifyLaunchTemplate"
-              - "ec2:RebootInstances"
-              - "ec2:ReplaceIamInstanceProfileAssociation"
-              - "ec2:RunInstances"
-              - "ec2:StartInstances"
-              - "ec2:StopInstances"
-              - "ec2:TerminateInstances"
-              - "elasticloadbalancing:AddListenerCertificates"
-              - "elasticloadbalancing:AddTags"
-              - "elasticloadbalancing:ApplySecurityGroupsToLoadBalancer"
-              - "elasticloadbalancing:AttachLoadBalancerToSubnets"
-              - "elasticloadbalancing:ConfigureHealthCheck"
-              - "elasticloadbalancing:CreateListener"
-              - "elasticloadbalancing:CreateLoadBalancer"
-              - "elasticloadbalancing:CreateLoadBalancerListeners"
-              - "elasticloadbalancing:CreateLoadBalancerPolicy"
-              - "elasticloadbalancing:CreateRule"
-              - "elasticloadbalancing:CreateTargetGroup"
-              - "elasticloadbalancing:DeleteListener"
-              - "elasticloadbalancing:DeleteLoadBalancer"
-              - "elasticloadbalancing:DeleteLoadBalancerListeners"
-              - "elasticloadbalancing:DeleteLoadBalancerPolicy"
-              - "elasticloadbalancing:DeleteRule"
-              - "elasticloadbalancing:DeleteTargetGroup"
-              - "elasticloadbalancing:DeregisterInstancesFromLoadBalancer"
-              - "elasticloadbalancing:DeregisterTargets"
-              - "elasticloadbalancing:Describe*"
-              - "elasticloadbalancing:DetachLoadBalancerFromSubnets"
-              - "elasticloadbalancing:DisableAvailabilityZonesForLoadBalancer"
-              - "elasticloadbalancing:EnableAvailabilityZonesForLoadBalancer"
-              - "elasticloadbalancing:ModifyListener"
-              - "elasticloadbalancing:ModifyLoadBalancerAttributes"
-              - "elasticloadbalancing:ModifyRule"
-              - "elasticloadbalancing:ModifyTargetGroup"
-              - "elasticloadbalancing:ModifyTargetGroupAttributes"
-              - "elasticloadbalancing:RegisterInstancesWithLoadBalancer"
-              - "elasticloadbalancing:RegisterTargets"
-              - "elasticloadbalancing:RemoveListenerCertificates"
-              - "elasticloadbalancing:RemoveTags"
-              - "elasticloadbalancing:SetIpAddressType"
-              - "elasticloadbalancing:SetLoadBalancerListenerSSLCertificate"
-              - "elasticloadbalancing:SetRulePriorities"
-              - "elasticloadbalancing:SetSecurityGroups"
-              - "elasticloadbalancing:SetSubnets"
-            Resource: "*"
-          # Lambda — scoped to Combine_* functions
+              - 'autoscaling:AttachInstances'
+              - 'autoscaling:AttachLoadBalancers'
+              - 'autoscaling:AttachLoadBalancerTargetGroups'
+              - 'autoscaling:BatchDeleteScheduledAction'
+              - 'autoscaling:BatchPutScheduledUpdateGroupAction'
+              - 'autoscaling:CancelInstanceRefresh'
+              - 'autoscaling:CompleteLifecycleAction'
+              - 'autoscaling:CreateAutoScalingGroup'
+              - 'autoscaling:CreateLaunchConfiguration'
+              - 'autoscaling:CreateOrUpdateTags'
+              - 'autoscaling:DeleteAutoScalingGroup'
+              - 'autoscaling:DeleteLaunchConfiguration'
+              - 'autoscaling:DeleteLifecycleHook'
+              - 'autoscaling:DeleteNotificationConfiguration'
+              - 'autoscaling:DeletePolicy'
+              - 'autoscaling:DeleteScheduledAction'
+              - 'autoscaling:DeleteTags'
+              - 'autoscaling:Describe*'
+              - 'autoscaling:DetachInstances'
+              - 'autoscaling:DetachLoadBalancers'
+              - 'autoscaling:DetachLoadBalancerTargetGroups'
+              - 'autoscaling:DisableMetricsCollection'
+              - 'autoscaling:EnableMetricsCollection'
+              - 'autoscaling:EnterStandby'
+              - 'autoscaling:ExecutePolicy'
+              - 'autoscaling:ExitStandby'
+              - 'autoscaling:GetPredictiveScalingForecast'
+              - 'autoscaling:PutLifecycleHook'
+              - 'autoscaling:PutNotificationConfiguration'
+              - 'autoscaling:PutScalingPolicy'
+              - 'autoscaling:PutScheduledUpdateGroupAction'
+              - 'autoscaling:RecordLifecycleActionHeartbeat'
+              - 'autoscaling:ResumeProcesses'
+              - 'autoscaling:RollbackInstanceRefresh'
+              - 'autoscaling:SetDesiredCapacity'
+              - 'autoscaling:SetInstanceHealth'
+              - 'autoscaling:SetInstanceProtection'
+              - 'autoscaling:StartInstanceRefresh'
+              - 'autoscaling:SuspendProcesses'
+              - 'autoscaling:TerminateInstanceInAutoScalingGroup'
+              - 'autoscaling:UpdateAutoScalingGroup'
+              - 'ec2:AssociateIamInstanceProfile'
+              - 'ec2:AttachVolume'
+              - 'ec2:CreateKeyPair'
+              - 'ec2:CreateLaunchTemplate'
+              - 'ec2:CreateLaunchTemplateVersion'
+              - 'ec2:CreateTags'
+              - 'ec2:CreateVolume'
+              - 'ec2:DeleteKeyPair'
+              - 'ec2:DeleteLaunchTemplate'
+              - 'ec2:DeleteLaunchTemplateVersions'
+              - 'ec2:DeleteTags'
+              - 'ec2:DeleteVolume'
+              - 'ec2:DetachVolume'
+              - 'ec2:DisassociateIamInstanceProfile'
+              - 'ec2:ModifyInstanceAttribute'
+              - 'ec2:ModifyLaunchTemplate'
+              - 'ec2:RebootInstances'
+              - 'ec2:ReplaceIamInstanceProfileAssociation'
+              - 'ec2:RunInstances'
+              - 'ec2:StartInstances'
+              - 'ec2:StopInstances'
+              - 'ec2:TerminateInstances'
+              - 'elasticloadbalancing:AddListenerCertificates'
+              - 'elasticloadbalancing:AddTags'
+              - 'elasticloadbalancing:ApplySecurityGroupsToLoadBalancer'
+              - 'elasticloadbalancing:AttachLoadBalancerToSubnets'
+              - 'elasticloadbalancing:ConfigureHealthCheck'
+              - 'elasticloadbalancing:CreateListener'
+              - 'elasticloadbalancing:CreateLoadBalancer'
+              - 'elasticloadbalancing:CreateLoadBalancerListeners'
+              - 'elasticloadbalancing:CreateLoadBalancerPolicy'
+              - 'elasticloadbalancing:CreateRule'
+              - 'elasticloadbalancing:CreateTargetGroup'
+              - 'elasticloadbalancing:DeleteListener'
+              - 'elasticloadbalancing:DeleteLoadBalancer'
+              - 'elasticloadbalancing:DeleteLoadBalancerListeners'
+              - 'elasticloadbalancing:DeleteLoadBalancerPolicy'
+              - 'elasticloadbalancing:DeleteRule'
+              - 'elasticloadbalancing:DeleteTargetGroup'
+              - 'elasticloadbalancing:DeregisterInstancesFromLoadBalancer'
+              - 'elasticloadbalancing:DeregisterTargets'
+              - 'elasticloadbalancing:Describe*'
+              - 'elasticloadbalancing:DetachLoadBalancerFromSubnets'
+              - 'elasticloadbalancing:DisableAvailabilityZonesForLoadBalancer'
+              - 'elasticloadbalancing:EnableAvailabilityZonesForLoadBalancer'
+              - 'elasticloadbalancing:ModifyListener'
+              - 'elasticloadbalancing:ModifyLoadBalancerAttributes'
+              - 'elasticloadbalancing:ModifyRule'
+              - 'elasticloadbalancing:ModifyTargetGroup'
+              - 'elasticloadbalancing:ModifyTargetGroupAttributes'
+              - 'elasticloadbalancing:RegisterInstancesWithLoadBalancer'
+              - 'elasticloadbalancing:RegisterTargets'
+              - 'elasticloadbalancing:RemoveListenerCertificates'
+              - 'elasticloadbalancing:RemoveTags'
+              - 'elasticloadbalancing:SetIpAddressType'
+              - 'elasticloadbalancing:SetLoadBalancerListenerSSLCertificate'
+              - 'elasticloadbalancing:SetRulePriorities'
+              - 'elasticloadbalancing:SetSecurityGroups'
+              - 'elasticloadbalancing:SetSubnets'
+            Resource: '*'
           - Effect: Allow
             Action:
-              - "lambda:AddPermission"
-              - "lambda:CreateEventSourceMapping"
-              - "lambda:CreateFunction"
-              - "lambda:DeleteEventSourceMapping"
-              - "lambda:DeleteFunction"
-              - "lambda:Get*"
-              - "lambda:InvokeFunction"
-              - "lambda:List*"
-              - "lambda:PublishVersion"
-              - "lambda:PutFunctionConcurrency"
-              - "lambda:DeleteFunctionConcurrency"
-              - "lambda:PutProvisionedConcurrencyConfig"
-              - "lambda:DeleteProvisionedConcurrencyConfig"
-              - "lambda:RemovePermission"
-              - "lambda:TagResource"
-              - "lambda:UntagResource"
-              - "lambda:UpdateEventSourceMapping"
-              - "lambda:UpdateFunctionCode"
-              - "lambda:UpdateFunctionConfiguration"
+              - 'lambda:AddPermission'
+              - 'lambda:CreateEventSourceMapping'
+              - 'lambda:CreateFunction'
+              - 'lambda:DeleteEventSourceMapping'
+              - 'lambda:DeleteFunction'
+              - 'lambda:Get*'
+              - 'lambda:InvokeFunction'
+              - 'lambda:List*'
+              - 'lambda:PublishVersion'
+              - 'lambda:PutFunctionConcurrency'
+              - 'lambda:DeleteFunctionConcurrency'
+              - 'lambda:PutProvisionedConcurrencyConfig'
+              - 'lambda:DeleteProvisionedConcurrencyConfig'
+              - 'lambda:RemovePermission'
+              - 'lambda:TagResource'
+              - 'lambda:UntagResource'
+              - 'lambda:UpdateEventSourceMapping'
+              - 'lambda:UpdateFunctionCode'
+              - 'lambda:UpdateFunctionConfiguration'
             Resource:
-              - !Sub "arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:function:Combine_*"
-              - !Sub "arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:event-source-mapping:*"
+              - !Sub 'arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:function:Combine_*'
+              - !Sub 'arn:${AWS::Partition}:lambda:*:${AWS::AccountId}:event-source-mapping:*'
   # ---------------------------------------------------------------------------
   # Application Storage — DynamoDB, S3, RDS
   # ---------------------------------------------------------------------------
   PolicyMinimalPermissionApplicationStorage:
-    Type: "AWS::IAM::ManagedPolicy"
+    Type: 'AWS::IAM::ManagedPolicy'
     Properties:
-      ManagedPolicyName: "Combine-Minimal-Permission-App-Storage"
+      ManagedPolicyName: 'Combine-Minimal-Permission-App-Storage'
       PolicyDocument:
-        Version: "2012-10-17"
+        Version: '2012-10-17'
         Statement:
-          # DynamoDB — scoped to combine-* tables
           - Effect: Allow
             Action:
-              - "dynamodb:BatchGetItem"
-              - "dynamodb:BatchWriteItem"
-              - "dynamodb:ConditionCheckItem"
-              - "dynamodb:CreateTable"
-              - "dynamodb:DeleteItem"
-              - "dynamodb:DeleteTable"
-              - "dynamodb:Describe*"
-              - "dynamodb:GetItem"
-              - "dynamodb:List*"
-              - "dynamodb:PutItem"
-              - "dynamodb:Query"
-              - "dynamodb:Scan"
-              - "dynamodb:TagResource"
-              - "dynamodb:UntagResource"
-              - "dynamodb:UpdateContinuousBackups"
-              - "dynamodb:UpdateItem"
-              - "dynamodb:UpdateTable"
-              - "dynamodb:UpdateTimeToLive"
+              - 'dynamodb:BatchGetItem'
+              - 'dynamodb:BatchWriteItem'
+              - 'dynamodb:ConditionCheckItem'
+              - 'dynamodb:CreateTable'
+              - 'dynamodb:DeleteItem'
+              - 'dynamodb:DeleteTable'
+              - 'dynamodb:Describe*'
+              - 'dynamodb:GetItem'
+              - 'dynamodb:List*'
+              - 'dynamodb:PutItem'
+              - 'dynamodb:Query'
+              - 'dynamodb:Scan'
+              - 'dynamodb:TagResource'
+              - 'dynamodb:UntagResource'
+              - 'dynamodb:UpdateContinuousBackups'
+              - 'dynamodb:UpdateItem'
+              - 'dynamodb:UpdateTable'
+              - 'dynamodb:UpdateTimeToLive'
             Resource:
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:${AWS::AccountId}:table/combine-*"
-              - !Sub "arn:${AWS::Partition}:dynamodb:*:${AWS::AccountId}:table/combine-*/index/*"
-          # S3 — scoped to combine-* buckets
+              - !Sub 'arn:${AWS::Partition}:dynamodb:*:${AWS::AccountId}:table/combine-*'
+              - !Sub 'arn:${AWS::Partition}:dynamodb:*:${AWS::AccountId}:table/combine-*/index/*'
           - Effect: Allow
             Action:
-              - "s3:CreateBucket"
-              - "s3:DeleteBucket"
-              - "s3:DeleteBucketPolicy"
-              - "s3:DeleteObject"
-              - "s3:DeleteObjectTagging"
-              - "s3:DeleteObjectVersion"
-              - "s3:DeleteObjectVersionTagging"
-              - "s3:Describe*"
-              - "s3:Get*"
-              - "s3:List*"
-              - "s3:PutBucketAcl"
-              - "s3:PutBucketLogging"
-              - "s3:PutBucketPolicy"
-              - "s3:PutBucketPublicAccessBlock"
-              - "s3:PutBucketTagging"
-              - "s3:PutBucketVersioning"
-              - "s3:PutEncryptionConfiguration"
-              - "s3:PutLifecycleConfiguration"
-              - "s3:PutObject"
-              - "s3:PutObjectTagging"
-              - "s3:PutObjectVersionTagging"
+              - 's3:AbortMultipartUpload'
+              - 's3:CreateBucket'
+              - 's3:DeleteBucket'
+              - 's3:DeleteBucketPolicy'
+              - 's3:DeleteObject'
+              - 's3:DeleteObjectTagging'
+              - 's3:DeleteObjectVersion'
+              - 's3:DeleteObjectVersionTagging'
+              - 's3:Describe*'
+              - 's3:Get*'
+              - 's3:List*'
+              - 's3:PutBucketAcl'
+              - 's3:PutBucketLogging'
+              - 's3:PutBucketPolicy'
+              - 's3:PutBucketPublicAccessBlock'
+              - 's3:PutBucketTagging'
+              - 's3:PutBucketVersioning'
+              - 's3:PutEncryptionConfiguration'
+              - 's3:PutLifecycleConfiguration'
+              - 's3:PutObject'
+              - 's3:PutObjectTagging'
+              - 's3:PutObjectVersionTagging'
             Resource:
-              - !Sub "arn:${AWS::Partition}:s3:::combine-*"
-              - !Sub "arn:${AWS::Partition}:s3:::combine-*/*"
+              - !Sub 'arn:${AWS::Partition}:s3:::combine-*'
+              - !Sub 'arn:${AWS::Partition}:s3:::combine-*/*'
           - Effect: Allow
             Action:
-              - "rds:DescribeAccountAttributes"
-            Resource: "*"
+              - 'rds:DescribeAccountAttributes'
+            Resource: '*'
   # ---------------------------------------------------------------------------
   # Application — CloudWatch, Logs, SNS, Events, Secrets Manager, KMS, Kinesis
   # ---------------------------------------------------------------------------
   PolicyMinimalPermissionApplication:
-    Type: "AWS::IAM::ManagedPolicy"
+    Type: 'AWS::IAM::ManagedPolicy'
     Properties:
-      ManagedPolicyName: "Combine-Minimal-Permission-Application"
+      ManagedPolicyName: 'Combine-Minimal-Permission-Application'
       PolicyDocument:
-        Version: "2012-10-17"
+        Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Action:
-              - "cloudwatch:Describe*"
-              - "cloudwatch:Get*"
-              - "cloudwatch:List*"
-              - "cloudwatch:PutMetricData"
-              - "events:DeleteRule"
-              - "events:DisableRule"
-              - "events:EnableRule"
-              - "events:PutRule"
-              - "events:PutTargets"
-              - "events:RemoveTargets"
-              - "kinesis:DescribeLimits"
-              - "kms:CreateGrant"
-              - "kms:Decrypt"
-              - "kms:DescribeKey"
-              - "kms:Encrypt"
-              - "kms:GenerateDataKey*"
-              - "kms:ReEncrypt*"
-              - "logs:Describe*"
-              - "logs:FilterLogEvents"
-              - "logs:Get*"
-              - "logs:List*"
-              - "logs:StartQuery"
-              - "logs:StopQuery"
-              - "logs:TestMetricFilter"
-              - "secretsmanager:ListSecrets"
-              - "sns:Get*"
-              - "sns:List*"
-            Resource: "*"
-          # CloudWatch Alarms — scoped to Combine-* and *-ASG-* alarms
+              - 'cloudwatch:Describe*'
+              - 'cloudwatch:Get*'
+              - 'cloudwatch:List*'
+              - 'cloudwatch:PutMetricData'
+              - 'events:DeleteRule'
+              - 'events:DisableRule'
+              - 'events:EnableRule'
+              - 'events:PutRule'
+              - 'events:PutTargets'
+              - 'events:RemoveTargets'
+              - 'kinesis:DescribeLimits'
+              - 'kms:CreateGrant'
+              - 'kms:Decrypt'
+              - 'kms:DescribeKey'
+              - 'kms:Encrypt'
+              - 'kms:GenerateDataKey*'
+              - 'kms:ReEncrypt*'
+              - 'logs:Describe*'
+              - 'logs:FilterLogEvents'
+              - 'logs:Get*'
+              - 'logs:List*'
+              - 'logs:StartQuery'
+              - 'logs:StopQuery'
+              - 'logs:TestMetricFilter'
+              - 'secretsmanager:ListSecrets'
+              - 'sns:Get*'
+              - 'sns:List*'
+            Resource: '*'
           - Effect: Allow
             Action:
-              - "cloudwatch:DeleteAlarms"
-              - "cloudwatch:DeleteMetricStream"
-              - "cloudwatch:DisableAlarmActions"
-              - "cloudwatch:EnableAlarmActions"
-              - "cloudwatch:PutCompositeAlarm"
-              - "cloudwatch:PutMetricAlarm"
-              - "cloudwatch:PutMetricStream"
-              - "cloudwatch:SetAlarmState"
-              - "cloudwatch:StartMetricStreams"
-              - "cloudwatch:StopMetricStreams"
-              - "cloudwatch:TagResource"
-              - "cloudwatch:UntagResource"
+              - 'cloudwatch:DeleteAlarms'
+              - 'cloudwatch:DeleteMetricStream'
+              - 'cloudwatch:DisableAlarmActions'
+              - 'cloudwatch:EnableAlarmActions'
+              - 'cloudwatch:PutCompositeAlarm'
+              - 'cloudwatch:PutMetricAlarm'
+              - 'cloudwatch:PutMetricStream'
+              - 'cloudwatch:SetAlarmState'
+              - 'cloudwatch:StartMetricStreams'
+              - 'cloudwatch:StopMetricStreams'
+              - 'cloudwatch:TagResource'
+              - 'cloudwatch:UntagResource'
             Resource:
-              - !Sub "arn:${AWS::Partition}:cloudwatch:*:${AWS::AccountId}:alarm:Combine-*"
-              - !Sub "arn:${AWS::Partition}:cloudwatch:*:${AWS::AccountId}:alarm:*-ASG-*"
-          # CloudWatch Logs — scoped to Combine* log groups
+              - !Sub 'arn:${AWS::Partition}:cloudwatch:*:${AWS::AccountId}:alarm:Combine-*'
+              - !Sub 'arn:${AWS::Partition}:cloudwatch:*:${AWS::AccountId}:alarm:*-ASG-*'
           - Effect: Allow
             Action:
-              - "logs:CreateLogGroup"
-              - "logs:CreateLogStream"
-              - "logs:DeleteLogGroup"
-              - "logs:DeleteLogStream"
-              - "logs:DeleteMetricFilter"
-              - "logs:DeleteRetentionPolicy"
-              - "logs:DeleteSubscriptionFilter"
-              - "logs:PutLogEvents"
-              - "logs:PutMetricFilter"
-              - "logs:PutResourcePolicy"
-              - "logs:PutRetentionPolicy"
-              - "logs:PutSubscriptionFilter"
-              - "logs:TagLogGroup"
-              - "logs:TagResource"
-              - "logs:UntagLogGroup"
-              - "logs:UntagResource"
+              - 'events:TagResource'
+              - 'events:UntagResource'
             Resource:
-              - !Sub "arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:Combine*"
-              - !Sub "arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:Combine*:*"
+              - !Sub 'arn:${AWS::Partition}:events:*:${AWS::AccountId}:rule/Combine_*'
           - Effect: Allow
             Action:
-              - "logs:*Deliver*"
+              - 'logs:AssociateKmsKey'
+              - 'logs:CreateLogGroup'
+              - 'logs:CreateLogStream'
+              - 'logs:DeleteLogGroup'
+              - 'logs:DeleteLogStream'
+              - 'logs:DeleteMetricFilter'
+              - 'logs:DeleteRetentionPolicy'
+              - 'logs:DeleteSubscriptionFilter'
+              - 'logs:DisassociateKmsKey'
+              - 'logs:PutLogEvents'
+              - 'logs:PutMetricFilter'
+              - 'logs:PutResourcePolicy'
+              - 'logs:PutRetentionPolicy'
+              - 'logs:PutSubscriptionFilter'
+              - 'logs:TagLogGroup'
+              - 'logs:TagResource'
+              - 'logs:UntagLogGroup'
+              - 'logs:UntagResource'
             Resource:
-              - "*"
-          # SNS — scoped to Combine-* topics
+              - !Sub 'arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:Combine*'
+              - !Sub 'arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:Combine*:*'
           - Effect: Allow
             Action:
-              - "sns:AddPermission"
-              - "sns:ConfirmSubscription"
-              - "sns:CreateTopic"
-              - "sns:DeleteTopic"
-              - "sns:Publish"
-              - "sns:RemovePermission"
-              - "sns:SetSubscriptionAttributes"
-              - "sns:SetTopicAttributes"
-              - "sns:Subscribe"
-              - "sns:TagResource"
-              - "sns:Unsubscribe"
-              - "sns:UntagResource"
-            Resource:
-              - !Sub "arn:${AWS::Partition}:sns:*:${AWS::AccountId}:Combine-*"
-          # Secrets Manager — scoped to combine/* secrets
+              - 'logs:*Deliver*'
+            Resource: '*'
           - Effect: Allow
             Action:
-              - "secretsmanager:*"
-            Resource:
-              - !Sub "arn:${AWS::Partition}:secretsmanager:*:${AWS::AccountId}:secret:combine/*"
-  PolicyFollowerAccountCredentials:
-    Type: "AWS::IAM::ManagedPolicy"
-    Condition: HasPermissionsFollowerAccountCredentials
+              - 'sns:AddPermission'
+              - 'sns:ConfirmSubscription'
+              - 'sns:CreateTopic'
+              - 'sns:DeleteTopic'
+              - 'sns:Publish'
+              - 'sns:RemovePermission'
+              - 'sns:SetSubscriptionAttributes'
+              - 'sns:SetTopicAttributes'
+              - 'sns:Subscribe'
+              - 'sns:TagResource'
+              - 'sns:Unsubscribe'
+              - 'sns:UntagResource'
+            Resource: !Sub 'arn:${AWS::Partition}:sns:*:${AWS::AccountId}:Combine-*'
+          - Effect: Allow
+            Action:
+              - 'secretsmanager:*'
+            Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:*:${AWS::AccountId}:secret:combine/*'
+  PolicyServiceAccountUserCredentials:
+    Type: 'AWS::IAM::ManagedPolicy'
+    Condition: HasPermissionsServiceAccountUserCredentials
     Properties:
       PolicyDocument:
-        Version: "2012-10-17"
+        Version: '2012-10-17'
         Statement:
           - Effect: Allow
             Action:
-              - "iam:*User*"
-              - "iam:*AccessKey*"
-            Resource: !Sub "arn:${AWS::Partition}:iam::663117128738:user/combine-*"
+              - 'iam:*User*'
+              - 'iam:*AccessKey*'
+            Resource: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:user/combine-*'
           - Effect: Allow
             Action:
-              - "iam:AttachUserPolicy"
-              - "iam:DetachUserPolicy"
-            Resource: "*"
+              - 'iam:AttachUserPolicy'
+              - 'iam:DetachUserPolicy'
+            Resource: '*'
 Mappings:
   TrustMap:
-    "aws":
-      "trust": "arn:aws:iam::663117128738:root"
-    "aws-us-gov":
-      "trust": "arn:aws-us-gov:iam::542840125060:root"
+    'aws':
+      'trust': 'arn:aws:iam::663117128738:root'
+    'aws-us-gov':
+      'trust': 'arn:aws-us-gov:iam::542840125060:root'
 Outputs:
   CombineId:
-    Description: "Used to identify a Combine template."
-    Value: "combine-provisioning"
+    Description: 'Used to identify a Combine template.'
+    Value: 'combine-provisioning'
   DeploymentIdHook:
     Description: Used to force reread of template in some DevOps integrations
     Value: !Ref DeploymentId

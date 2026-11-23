@@ -17,7 +17,7 @@ The source reads the destination's Configuration Store (a DynamoDB table) by ass
 | Destination | Trust setup |
 |---|---|
 | Same AWS Account as the source | Nothing to do. |
-| A Follower Account in the same User Management / Follower topology as the source | Nothing to do. The Read-Only IAM Role already trusts the User Management Account, and the Tool falls back to assuming the IAM Role through it. (See [Add a Follower Account](../../tutorials/operations-self-service-deployment/how-to-add-follower-account.md).) |
+| A Follower Account in the same User Management / Follower topology as the source | Nothing to do. The Read-Only IAM Role already trusts the User Management Account, and the Tool falls back to assuming the IAM Role through it. (See [Multiple Accounts](../../tutorials/operations-self-service-deployment/advanced-combine-deployments/2-multiple-accounts.md).) |
 | A Combine Deployment in any other AWS Account | Run the `trust_configuration_diff_source` Combine Command against the destination, as described below. |
 
 The rest of this page covers the last case, for a destination that is already deployed.

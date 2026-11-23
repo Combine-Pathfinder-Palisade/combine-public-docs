@@ -88,7 +88,7 @@ Keep these fields identical in every profile of the Combine Deployment:
 - `masterRegion`
 - `shardId`
 - `emulatedPartitionId`
-- `hasUserManagementAccount`, and for a Follower its User Management Account fields. (See [Add Follower Account](how-to-add-follower-account.md).)
+- `hasUserManagementAccount`, and for a Follower its User Management Account fields. (See [Multiple Accounts](advanced-combine-deployments/2-multiple-accounts.md).)
 
 Set these fields for each Region:
 
@@ -176,7 +176,7 @@ To add a Combine VPC to an additional Region later, add it to that Region's `com
 ### DNS and Certificates
 
 - Each Combine VPC CloudFormation Stack creates its own Private Hosted Zones (`combine.io` and, where the emulated partition defines them, the emulated TAP domain and endpoint domain), associates them only with its own VPC in its own Region, and points their TAP and endpoint records at its own internal Load Balancers.
-- If you deploy `combine-vpc-dns.yaml` in a customer managed VPC, deploy it in that VPC's Region. It associates its Private Hosted Zones with the VPC in the Region of the stack.
+- If you deploy `combine-vpc-dns.yaml` in a customer managed VPC, deploy it in that VPC's Region. It associates its Private Hosted Zones with the VPC in the Region of the stack. A Route 53 Profile built with `DnsRoute53ProfileBuild` serves only VPCs in its Combine VPC's Region. (See [Step 3: Configure DNS](advanced-combine-deployments/3-multiple-accounts-central-combine-account.md#step-3-configure-dns).)
 - `build` creates the TAP and Endpoint Server certificates in the Master Region. Besides the emulated partition's DNS names (and `tapDnsNameOverrideInternal` / `tapDnsNameOverrideExternal` if set), they only include the Load Balancer DNS names of the Master Region (`*.elb.<Master Region>.amazonaws.com`). The servers in an additional Region use the same certificates, so a client that connects to an additional Region's Load Balancer by its AWS DNS name gets a certificate that does not match that name.
 
 ### Service Quotas

@@ -5,7 +5,7 @@ This guide is only for customers who have access to the Combine automation tool 
 Related pages:
 
 - [Reference - clients.json](reference-clients-json.md) describes the commonly changed CloudFormation Parameters of each stack, IAM Overlays, and the IAM Augment Policy.
-- [Add Follower Account](how-to-add-follower-account.md) is the procedure for building a Follower.
+- [Multiple VPCs](advanced-combine-deployments/1-multiple-vpcs.md), [Multiple Accounts](advanced-combine-deployments/2-multiple-accounts.md), and [Multiple Accounts - Central Combine Account](advanced-combine-deployments/3-multiple-accounts-central-combine-account.md) cover a Combine Deployment that serves more than one VPC or AWS Account, including Follower Accounts and Remote Accounts.
 - [Multi-Region Deployment](how-to-deploy-multiple-regions.md) covers a Combine Deployment in more than one host Region.
 - [Delete/Uninstall a Combine Deployment](how-to-delete-combine-deployment.md) covers removing a Combine Deployment.
 
@@ -180,7 +180,7 @@ The `build` command:
 - Creates the `Combine` (or `Combine-<ShardId>`) CloudFormation Stack.
 - Creates the IAM Policy from `iamAugment` (if set) and the `Combine-Policy` (or `Combine-<ShardId>-Policy`) CloudFormation Stack.
 - Creates each Combine VPC CloudFormation Stack listed in `combineVPCStacks`.
-- Writes the `configuration` Configuration Values, creates the default TAP Role Mappings, and creates the Admin User. The tool downloads the Admin User's certificate bundle to `admin.zip` (or `admin_<ShardId>.zip`) in the current directory. A Follower build does not create an Admin User. (See [Add Follower Account](how-to-add-follower-account.md#step-4-run-the-build).)
+- Writes the `configuration` Configuration Values, creates the default TAP Role Mappings, and creates the Admin User. The tool downloads the Admin User's certificate bundle to `admin.zip` (or `admin_<ShardId>.zip`) in the current directory. A Follower build does not create an Admin User. (See [Multiple Accounts](advanced-combine-deployments/2-multiple-accounts.md#step-2-run-the-build).)
 
 A failure while creating a Combine VPC CloudFormation Stack does not stop the build. Check the output for `Could not build VPC Stacks!`.
 
@@ -210,6 +210,8 @@ The tool updates the CloudFormation Stacks itself, so you do not need to update 
 
 Each CloudFormation Stack keeps its current Parameter values, and Parameters that no longer exist in the new template are dropped. The tool does not apply the CloudFormation Parameters in `clients.json` during an upgrade, so make any Parameter changes in the AWS Console.
 
+If you use a User Management Account, upgrade it before its Follower Accounts. (See [Multiple Accounts](advanced-combine-deployments/2-multiple-accounts.md#upgrading).) If you use Remote Accounts, update the Combine Policy CloudFormation Stack in each Remote Account after you upgrade the Central Combine Account. (See [Multiple Accounts - Central Combine Account](advanced-combine-deployments/3-multiple-accounts-central-combine-account.md#upgrading).)
+
 The `upgrade_to_3_dot_14` command performs the same steps and also migrates the Combine Deployment from 3.13.x. It:
 
 - Deletes the legacy `combine-devops-<account id>` bucket, if present.
@@ -222,16 +224,16 @@ Because of these changes, you cannot revert an upgraded Combine Deployment to 3.
 
 ### Follower Mode
 
-By default, a Combine Deployment is self contained. TAP keeps its Users, Groups, Servers, and AWS Role Mappings in the Combine DynamoDB Tables in its own Account, and keeps its Certificate Authority chain in its own Account. Follower Mode instead points a Combine Deployment at a second Combine Deployment, the Leader (also called the User Management Account), and uses the Leader's Account for all of that. Every Follower shares one user base, one set of Groups, and one Certificate Authority chain with the Leader. You create a user and issue its certificate once, and the user can then sign in to TAP in the Leader and in each Follower.
+By default, a Combine Deployment is self contained. TAP keeps its Users, Groups, Servers, and AWS Role Mappings in the Combine DynamoDB Tables in its own Account, and keeps its Certificate Authority chain in its own Account. Follower Mode instead points a Combine Deployment, the Follower Account, at a second Combine Deployment, the User Management Account (the tool's fields call it the leader), and uses the User Management Account for all of that. Every Follower Account shares one user base, one set of Groups, and one Certificate Authority chain with the User Management Account. You create a user and issue its certificate once, and the user can then sign in to TAP in the User Management Account and in each Follower Account.
 
-Follower Mode also lets Combine "bridge" cross account Role assumptions through the Leader Account. Without it, every customer workload Account that a Combine Deployment reaches must trust that Combine Deployment individually. With it, those Accounts need to trust only the Leader Account.
+Follower Mode also lets Combine "bridge" cross account Role assumptions through the User Management Account. Without it, every customer workload Account that a Combine Deployment reaches must trust that Combine Deployment individually. With it, those Accounts need to trust only the User Management Account.
 
-Follower Mode is an advanced configuration. Leave `hasUserManagementAccount` set to `false` unless you are intentionally building a Leader and Follower topology. For the step by step procedure, including how to create the Follower principal in the Leader Account, a complete Leader and Follower `clients.json` example, and how to rotate the Follower credentials, see [Add Follower Account](how-to-add-follower-account.md).
+Follower Mode is an advanced configuration. Leave `hasUserManagementAccount` set to `false` unless you are intentionally building a User Management Account and Follower Account topology. For the step by step procedure, including how to configure the User Management Account and create the Follower principal, a complete `clients.json` example with a separate profile for each Follower Account, the upgrade order, and how to rotate the Follower credentials, see [Multiple Accounts](advanced-combine-deployments/2-multiple-accounts.md).
 
 Two separate sets of credentials are involved, and they are easy to confuse:
 
-- **Leader Account credentials** (`leaderAccountRoleArn`, or `leaderAccountKey` / `leaderAccountKeySecret` / `leaderAccountSessionToken`). The tool obtains them on the deployment server every time it runs a command with the Follower's profile, and the build uses them to write to the Leader's DynamoDB Tables and read the Leader's S3 objects and Secrets.
-- **Follower Configuration credentials** (`followerConfigRole`, or `followerConfigKey` / `followerConfigKeySecret`). The build stores them in the Follower Account's Secrets Manager, and the Follower's TAP and Endpoint Servers use them at runtime, for the life of the Combine Deployment, to reach the Leader Account.
+- **User Management Account credentials** (`leaderAccountRoleArn`, or `leaderAccountKey` / `leaderAccountKeySecret` / `leaderAccountSessionToken`). The tool obtains them on the deployment server every time it runs a command with the Follower Account's profile, and the build uses them to write to the User Management Account's DynamoDB Tables and read its S3 objects and Secrets.
+- **Follower Configuration credentials** (`followerConfigRole`, or `followerConfigKey` / `followerConfigKeySecret`). The build stores them in the Follower Account's Secrets Manager, and the Follower Account's TAP and Endpoint Servers use them at runtime, for the life of the Combine Deployment, to reach the User Management Account.
 
 #### `clients.json` Schema (Follower Mode)
 
@@ -240,14 +242,14 @@ All of these fields apply only when `hasUserManagementAccount` is `true`.
 | Field | Description |
 | --- | --- |
 | `hasUserManagementAccount` | Set to `true` to build this Combine Deployment as a Follower. |
-| `userManagementAccountId` | AWS Account ID of the Leader. If the Leader and the Follower are separate Shards in the same AWS Account, enter that same AWS Account ID. |
-| `userManagementShardId` | Shard ID of the Leader Combine Deployment. Leave it blank if the Leader has no Shard ID. |
-| `userManagementMasterRegion` | AWS Region ID of the Leader's Master Region. |
-| `leaderAccountRoleArn` | ARN of a Role in the Leader Account that the tool assumes to perform the deployment. This is typically the Leader's own `Combine-Provisioning-Role`. |
+| `userManagementAccountId` | AWS Account ID of the User Management Account. If the User Management Account and the Follower Account are separate Shards in the same AWS Account, enter that same AWS Account ID. |
+| `userManagementShardId` | Shard ID of the User Management Account. Leave it blank if the User Management Account has no Shard ID. |
+| `userManagementMasterRegion` | AWS Region ID of the User Management Account's Master Region. It does not need to match the Follower Account's Master Region. |
+| `leaderAccountRoleArn` | ARN of a Role in the User Management Account that the tool assumes to perform the deployment. This is typically the User Management Account's own `Combine-Provisioning-Role`. |
 | `leaderAccountKey`, `leaderAccountKeySecret`, `leaderAccountSessionToken` | AWS Credentials to use instead of `leaderAccountRoleArn`. The Session Token is optional, but if `leaderAccountSessionToken` is missing from the profile the tool prompts for it, so set it to `""` when you have no Session Token. If neither these nor `leaderAccountRoleArn` is set, the tool prompts for them. |
 | `tapMissionName` | A short name that identifies this Follower. The build uses it as the Account Label of the AWS Role Mappings it generates, which is how a user tells this Follower's Roles apart from another Follower's in TAP. Use a distinct value for each Follower (for example, `AWS-TS-DMZ`). Required in Follower Mode. If it is not set, the tool prompts for it. |
-| `followerConfigRole` | The **name** (not the ARN) of a Role in the Leader Account that this Follower's servers assume at runtime. Combine builds the ARN as `arn:<host partition>:iam::<userManagementAccountId>:role/<followerConfigRole>`, so the Role must be at the IAM root path (`/`). The Follower's servers assume it with their own Instance Profile credentials, so the Role's Trust Policy must trust the Follower Account. |
-| `followerConfigKey`, `followerConfigKeySecret` | Access Key ID and Secret Access Key of an IAM User in the Leader Account, to use instead of `followerConfigRole` at runtime. Prefer `followerConfigRole` where your environment allows it, because an Access Key is a long lived credential that you must store and rotate. If you set both, the build stores both and the Access Key pair is used at runtime. |
+| `followerConfigRole` | The **name** (not the ARN) of a Role in the User Management Account that this Follower Account's servers assume at runtime. Combine builds the ARN as `arn:<host partition>:iam::<userManagementAccountId>:role/<followerConfigRole>`, so if the Role has a path, include it (for example, `combine/Combine-I-Follower-Role`). The Follower's servers assume it with their own Instance Profile credentials, so the Role's Trust Policy must trust the Follower Account. |
+| `followerConfigKey`, `followerConfigKeySecret` | Access Key ID and Secret Access Key of an IAM User in the User Management Account, to use instead of `followerConfigRole` at runtime. Prefer `followerConfigRole` where your environment allows it, because an Access Key is a long lived credential that you must store and rotate. If you set both, the build stores both and the Access Key pair is used at runtime. |
 
 If none of `followerConfigRole`, `followerConfigKey`, and `followerConfigKeySecret` is set, the tool prompts for the credential type and then for the values.
 
@@ -257,7 +259,7 @@ The build writes the Follower Configuration credentials to Secrets Manager in th
 - `combine/<shard id>/configuration/integrations/userManagementAccount/credentials/key`
 - `combine/<shard id>/configuration/integrations/userManagementAccount/credentials/key/secret`
 
-To create the Role or IAM User and attach its Managed Policy, see [Step 1: Create the Follower Principal in the Leader Account](how-to-add-follower-account.md#step-1-create-the-follower-principal-in-the-leader-account). To change these credentials later, see [Rotating the Follower Credentials](how-to-add-follower-account.md#rotating-the-follower-credentials).
+To create the Role or IAM User and attach its Managed Policy, see [Step 2: Create the Follower Principal](advanced-combine-deployments/2-multiple-accounts.md#step-2-create-the-follower-principal). To change these credentials later, see [Rotating the Follower Credentials](advanced-combine-deployments/2-multiple-accounts.md#rotating-the-follower-credentials).
 
 ## Combine 3.15.x
 

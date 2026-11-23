@@ -11,7 +11,8 @@ Several API integrations that are specific to US Government sponsored Partitions
 Combine initializes each Combine Deployment with a set of default TAP Role Mappings. In most cases these are sufficient, but you might need to add TAP Role Mappings in the following cases:
 
 1. You are adding a custom IAM Role to Combine (based on your Sponsor's direction). Add a TAP Role Mapping for this IAM Role so that your Users can assume it into the AWS Console.
-2. You are adding a Follower Account to a Leader Account in a multiple account topology. Combine initializes the Follower Account with a set of default TAP Role Mappings in the Leader Account. However, if you manually add an existing Combine account as a Follower Account, you may need to add them manually. (See [Add Follower Account](../operations-self-service-deployment/how-to-add-follower-account.md).)
+2. You are adding a Follower Account to a User Management Account in a multiple account topology. Combine initializes the Follower Account with a set of default TAP Role Mappings in the User Management Account. However, if you manually add an existing Combine account as a Follower Account, you may need to add them manually. (See [Multiple Accounts](../operations-self-service-deployment/advanced-combine-deployments/2-multiple-accounts.md).)
+3. You are adding a Remote Account to a Central Combine Account. Combine does not create TAP Role Mappings for a Remote Account's IAM Roles. (See [Multiple Accounts - Central Combine Account](../operations-self-service-deployment/advanced-combine-deployments/3-multiple-accounts-central-combine-account.md#step-4-map-the-remote-accounts-roles-in-tap).)
 
 ## Manage TAP Role Mappings
 

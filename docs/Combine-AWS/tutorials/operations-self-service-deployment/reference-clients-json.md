@@ -133,7 +133,7 @@ Related Parameters:
 
 - To add your own Network Firewall Rule Group of exceptions to the Combine AirGap Layer, set `CombineFirewallPrivateAuxiliaryRuleGroup` to its ARN. (See [Configure AirGap Layer](../operations/firewall-airgap/how-to-configure-airgap-layer.md).)
 - To deploy into an existing VPC instead of building one, see [VPC Wrapping](../../start-here/10-advanced-features/vpc-wrapping.md).
-- `AttachedVpcsTransitGatewayId` and `AttachedVpcsTransitGatewayCidrBlockA` route traffic from a CIDR Block behind an AWS Transit Gateway into the Combine AirGap Layer for a multiple account topology. Contact the Combine Support Team before using them.
+- `AttachedVpcsTransitGatewayId` and `AttachedVpcsTransitGatewayCidrBlockA` through `AttachedVpcsTransitGatewayCidrBlockC` connect workload VPCs behind an AWS Transit Gateway to the Combine VPC and its AirGap Layer. They are one of several ways to connect other VPCs. (See [Step 1: Connect the Networks](advanced-combine-deployments/3-multiple-accounts-central-combine-account.md#step-1-connect-the-networks).)
 - To deploy Combine in another Region, see [Multi-Region Deployment](how-to-deploy-multiple-regions.md).
 
 ### Example
@@ -277,14 +277,14 @@ For the read only default Roles, set `CombineServiceAugmentReadOnly` to the ARN 
 
 ## User Management Account
 
-These fields build the Combine Deployment as a Follower of a Leader (User Management Account) Combine Deployment. See [Follower Mode](how-to-combine-deployment.md#follower-mode) for the full field reference and [Add Follower Account](how-to-add-follower-account.md) for the procedure.
+These fields build the Combine Deployment as a Follower Account of a User Management Account. See [Follower Mode](how-to-combine-deployment.md#follower-mode) for the full field reference and [Multiple Accounts](advanced-combine-deployments/2-multiple-accounts.md) for the procedure.
 
 - `hasUserManagementAccount` - `true` builds this Combine Deployment as a Follower. The fields below apply only when it is `true`.
-- `userManagementAccountId` - AWS Account ID of the Leader. The tool passes it as the `UserManagementAccount` Parameter of the Combine and Combine Policy CloudFormation Stacks.
-- `userManagementShardId` - Shard ID of the Leader. Blank if the Leader has none.
-- `userManagementMasterRegion` - Master Region of the Leader.
-- `leaderAccountRoleArn`, or `leaderAccountKey` / `leaderAccountKeySecret` / `leaderAccountSessionToken` - Credentials the tool uses while the build runs to reach the Leader Account.
-- `followerConfigRole`, or `followerConfigKey` / `followerConfigKeySecret` - Credentials stored in the Follower Account's Secrets Manager that the Follower's TAP and Endpoint Servers use at runtime to reach the Leader Account.
+- `userManagementAccountId` - AWS Account ID of the User Management Account. The tool passes it as the `UserManagementAccount` Parameter of the Combine and Combine Policy CloudFormation Stacks.
+- `userManagementShardId` - Shard ID of the User Management Account. Blank if it has none.
+- `userManagementMasterRegion` - Master Region of the User Management Account.
+- `leaderAccountRoleArn`, or `leaderAccountKey` / `leaderAccountKeySecret` / `leaderAccountSessionToken` - Credentials the tool uses while the build runs to reach the User Management Account.
+- `followerConfigRole`, or `followerConfigKey` / `followerConfigKeySecret` - Credentials stored in the Follower Account's Secrets Manager that the Follower Account's TAP and Endpoint Servers use at runtime to reach the User Management Account.
 - `tapMissionName` - Account Label of the TAP Role Mappings the build generates for this Follower. Required in Follower Mode. (A Combine Deployment that is not a Follower uses `CCustomer`.)
 
 ## Stack Tags and Termination Protection

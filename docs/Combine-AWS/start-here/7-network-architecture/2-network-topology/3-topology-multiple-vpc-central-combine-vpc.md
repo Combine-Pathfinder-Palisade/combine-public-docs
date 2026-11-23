@@ -30,8 +30,10 @@ In this topology, Combine is deployed to a single VPC and your workload is deplo
 You must:
 
 - Create and maintain the VPC interconnect.
-- Deploy a Combine Policy template to each AWS Account that is "linked" to the Combine account.
-- Deploy a Route 53 Private Hosted Zone that directs traffic to Combine through the VPC interconnect.
+- Deploy the Combine Policy CloudFormation Template to each AWS Account that is linked to the Combine Account (a Remote Account).
+- Deploy Route 53 Private Hosted Zones that direct traffic to Combine through the VPC interconnect, or associate each Workload VPC with the Combine VPC's Route 53 Profile (Combine 3.14.10.3 and later).
+
+For the step by step procedure, see [Multiple Accounts - Central Combine Account](../../../tutorials/operations-self-service-deployment/advanced-combine-deployments/3-multiple-accounts-central-combine-account.md), or [Multiple VPCs](../../../tutorials/operations-self-service-deployment/advanced-combine-deployments/1-multiple-vpcs.md#option-b-one-combine-vpc-shared-by-several-vpcs) when the Workload VPCs are in the Combine Account.
 
 ## Supported VPC Interconnects
 
