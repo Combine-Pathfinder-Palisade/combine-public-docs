@@ -27,7 +27,7 @@ _NOTE: This diagram is for Combine AWS, but from a networking perspective it is 
 ## Disadvantages
 
 - At present, User Management can be performed only in a single designated AWS Account. Combine calls this account the "User Management Account" and calls the other AWS Accounts "Follower Accounts". (See [Multiple Accounts](../../../tutorials/operations-self-service-deployment/advanced-combine-deployments/2-multiple-accounts.md).)
-- At present, the Alert Events for an AWS Account are displayed only on the TAP Dashboard of that AWS Account. We are designing a new architecture for the TAP Dashboard with the capability for multiple accounts and multiple tenants.
+- Before Combine 3.15, the Alert Events for an AWS Account are displayed only on the TAP Dashboard of that AWS Account. In Combine 3.15 and later, a Follower Account stores its Alert Events in the User Management Account, so the TAP Dashboard of every AWS Account that shares a User Management Account shows the same Alert Events. (See [Multiple Accounts](../../../tutorials/operations-self-service-deployment/advanced-combine-deployments/2-multiple-accounts.md).)
 - AWS spend is higher because additional infrastructure is deployed to each VPC.
 
 ## Shared Responsibilities

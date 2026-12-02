@@ -101,8 +101,11 @@ paths:
             field (or its requestHost field, when that is an IP address) must fall in
             one of them, IPv4 only, so an IPv6 address or block never matches; if the
             group has accountIds, the event's accountId field must
-            equal one of them. A group with neither returns an empty list. vpcIds is
-            not used. Any group may be named; the caller does not need to be a member."
+            equal one of them; if the group has combineAccounts, the event's
+            message.combineAccount must have the same accountId and shardId as one
+            of them, so an event without one never matches. A group with none of
+            cidrBlocks, accountIds, and combineAccounts returns an empty list. vpcIds
+            is not used. Any group may be named; the caller does not need to be a member."
           schema:
             type: string
             default: ""
@@ -135,7 +138,9 @@ paths:
       tags:
         - Alert Events
       summary: Delete all alert events
-      description: "Permanently deletes every alert event. An event that still cannot
+      description: "Permanently deletes every alert event. When Combine Accounts share
+        a User Management Account, that includes the alert events of every one of
+        them, whichever Combine Account's TAP is called. An event that still cannot
         be deleted after five attempts is left in place, and the response is still
         200. Requires the super_admin role."
       operationId: deleteAlertEvents
@@ -1394,6 +1399,37 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/ServicePrincipals"
+  /tap/api/v3/combine/accounts:
+    get:
+      tags:
+        - Groups
+      summary: List Combine Accounts
+      description: "Returns every registered Combine Account, the values a group's
+        combineAccounts filter can select, sorted by accountId and then shardId. When
+        Combine Accounts share a User Management Account, the list includes all of
+        them. Each TAP and Endpoint Server registers its own Combine Account when it
+        starts, and TAP registers it again when its Customer Name changes. destroy
+        removes a Follower Account. Requires the admin role."
+      operationId: getCombineAccounts
+      responses:
+        "200":
+          description: The registered Combine Accounts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CombineAccountListResponse"
+        "403":
+          description: The caller does not have the admin role.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: The Combine Accounts could not be listed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /tap/api/v3/groups:
     get:
       tags:
@@ -1439,7 +1475,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/GroupResponse"
         "400":
-          description: The group name is missing or blank.
+          description: "The group name is missing or blank, or an entry of combineAccounts
+            does not have a 12 digit accountId."
           content:
             application/json:
               schema:
@@ -1529,7 +1566,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/GroupResponse"
         "400":
-          description: The group name was provided but is blank.
+          description: "The group name was provided but is blank, or an entry of
+            combineAccounts does not have a 12 digit accountId."
           content:
             application/json:
               schema:
@@ -4456,6 +4494,52 @@ components:
           type: object
           additionalProperties:
             $ref: "#/components/schemas/Field"
+        combineAccount:
+          $ref: "#/components/schemas/CombineAccountReference"
+          description: "The Combine Account that raised the event, set when the event
+            is stored. An event stored by an earlier release has none until an upgrade
+            command (upgrade_to_3_dot_15 or upgrade_alert_events_to_3_dot_15_dot_3)
+            records it."
+    CombineAccountReference:
+      type: object
+      description: "Identifies a Combine Account: an AWS account and shard that Combine
+        runs in."
+      properties:
+        accountId:
+          type: string
+          description: The 12 digit AWS account ID.
+          example: "111122223333"
+        shardId:
+          type: string
+          description: "The shard ID, as given when Combine was built, or an empty
+            string when it has none. Matched exactly, including case."
+          example: ""
+      required:
+        - accountId
+    CombineAccount:
+      type: object
+      description: A registered Combine Account.
+      properties:
+        accountId:
+          type: string
+          description: The 12 digit AWS account ID.
+          example: "111122223333"
+        shardId:
+          type: string
+          description: "The shard ID, or an empty string when it has none."
+          example: ""
+        displayName:
+          type: string
+          description: The Customer Name set in the Combine Account's TAP.
+          example: Example Customer
+    CombineAccountListResponse:
+      type: object
+      description: The registered Combine Accounts.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CombineAccount"
     AlertEventResponse:
       type: object
       description: The requested alert event.
@@ -5176,6 +5260,10 @@ components:
           type: array
           items:
             type: string
+        combineAccounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CombineAccountReference"
         vpcIds:
           type: array
           items:
@@ -5220,6 +5308,12 @@ components:
           description: CIDR blocks associated with the group.
           items:
             type: string
+        combineAccounts:
+          type: array
+          description: "Combine Accounts associated with the group. A missing shardId
+            is stored as an empty string, and duplicates are removed."
+          items:
+            $ref: "#/components/schemas/CombineAccountReference"
         vpcIds:
           type: array
           description: VPC IDs associated with the group.
@@ -5265,6 +5359,12 @@ components:
           description: Replacement list of CIDR blocks.
           items:
             type: string
+        combineAccounts:
+          type: array
+          description: "Replacement list of Combine Accounts. A missing shardId is
+            stored as an empty string, and duplicates are removed."
+          items:
+            $ref: "#/components/schemas/CombineAccountReference"
         vpcIds:
           type: array
           description: Replacement list of VPC IDs.

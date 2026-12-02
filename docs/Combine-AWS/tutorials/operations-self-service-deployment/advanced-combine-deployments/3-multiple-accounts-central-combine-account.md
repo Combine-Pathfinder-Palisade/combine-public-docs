@@ -22,6 +22,7 @@ For the architecture of this layout, see [Topology - Multiple VPC - Central Comb
 2. **Network.** The Remote VPC reaches those internal Load Balancers over a Transit Gateway or VPC Peering connection. (See [Step 1](#step-1-connect-the-networks).)
 3. **IAM.** The Central Combine Account's Endpoint Server signs each emulated request with an IAM Role in the Remote Account: the Role of the EC2 Instance or Lambda Function that made the request, or else the Default Role, which it assumes **by name** in the Remote Account. The Combine Policy CloudFormation Stack in the Remote Account creates the `WLDEVELOPER` Default Roles and the other Combine Roles, and makes them trust the Central Combine Account. (See [Step 2](#step-2-deploy-the-combine-policy-in-each-remote-account).)
 4. **Users.** TAP runs only in the Central Combine Account. Users reach the Remote Account's Roles through TAP Role Mappings that you add. (See [Step 4](#step-4-map-the-remote-accounts-roles-in-tap).)
+5. **Alert Events.** The Central Combine Account's TAP Dashboard shows the Alert Events of every Remote Account. Each Alert Event records the AWS Account ID of the workload that made the request. To show a User Group only the Alert Events of some Remote Accounts, add their AWS Account IDs to the User Group's **Workload AWS Account IDs** filter (**AWS Account IDs** before Combine 3.15).
 
 Limitations:
 

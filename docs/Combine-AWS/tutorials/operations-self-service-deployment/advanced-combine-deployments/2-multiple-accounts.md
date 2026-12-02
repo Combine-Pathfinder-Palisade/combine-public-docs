@@ -25,7 +25,16 @@ A Follower Account is still a complete Combine Deployment, but it uses the User 
 - You create a user and issue its certificate once, in the User Management Account. The user signs in to the TAP Dashboard of the User Management Account and of every Follower Account with the same certificate.
 - The Users and Groups pages of a Follower Account's TAP Dashboard are disabled and display "User Management is disabled". Manage users in the User Management Account's TAP Dashboard. TAP Role Mappings can be edited from either TAP Dashboard, and are always stored in the User Management Account.
 - The `create_admin_user` and `reissue_admin_certificate` Combine Commands refuse to run with a Follower Account's profile. Run them with the User Management Account's profile.
-- Alert Events are displayed only on the TAP Dashboard of the AWS Account that raised them.
+- Before Combine 3.15, Alert Events are displayed only on the TAP Dashboard of the AWS Account that raised them.
+
+:::info[Combine 3.15 and later]
+
+A Follower Account also stores its Alert Events in the User Management Account, so the TAP Dashboard of the User Management Account and of every Follower Account shows the same Alert Events. Each Alert Event records the **Combine Account** that raised it: the AWS Account ID and Shard ID that Combine runs in.
+
+- To show a User Group only the Alert Events of some Combine Accounts, select them in the User Group's **Combine Accounts** filter in the User Management Account's TAP Dashboard. The filter appears when more than one Combine Account shares the User Management Account, and lists each one by its Customer Name. (See [Operating Notes](#operating-notes).)
+- **Delete Alert Events** in TAP Settings deletes the Alert Events of every Combine Account, from whichever TAP Dashboard you use.
+
+:::
 
 A Follower Account's TAP and Endpoint Servers reach the User Management Account through a **Follower principal**, an IAM Role or IAM User in the User Management Account. They also make their cross account Role assumptions through it, so the AWS Accounts your workloads use need to trust only the User Management Account. (See [Cross Account Role Assumption](#cross-account-role-assumption).)
 
@@ -92,7 +101,15 @@ Create an IAM Role in the User Management Account:
 
 (Use `arn:aws-us-gov:` instead of `arn:aws:` if your Combine Deployments are hosted in AWS GovCloud.)
 
-The Follower Account's servers assume this Role with their Instance Profile credentials and the Role Session Name `CombineUserManagementAccount`. TAP Servers run as the `Combine-TAP` Role and Endpoint Servers run as the `Combine-Endpoints` Role (`Combine-<ShardId>-TAP` and `Combine-<ShardId>-Endpoints` if the Follower Account has a Shard ID). Both already have permission to call `sts:AssumeRole`. To trust only those two Roles, add a condition:
+The Follower Account's servers assume this Role with their Instance Profile credentials and the Role Session Name `CombineUserManagementAccount`. TAP Servers run as the `Combine-TAP` Role and Endpoint Servers run as the `Combine-Endpoints` Role (`Combine-<ShardId>-TAP` and `Combine-<ShardId>-Endpoints` if the Follower Account has a Shard ID). Both already have permission to call `sts:AssumeRole`.
+
+:::info[Combine 3.15 and later]
+
+The Follower Account's Alerts Event Ingest Lambda Function also assumes this Role, to store Alert Events in the User Management Account. It runs as the `Combine-I-Alerts-Event-Ingest` Role (`Combine-<ShardId>-I-Alerts-Event-Ingest` if the Follower Account has a Shard ID) and uses the same Role Session Name.
+
+:::
+
+To trust only the Roles that need it, add a condition:
 
 ```json
 {
@@ -108,7 +125,8 @@ The Follower Account's servers assume this Role with their Instance Profile cred
         "ArnEquals": {
           "aws:PrincipalArn": [
             "arn:aws:iam::<follower account id>:role/Combine-<ShardId>-TAP",
-            "arn:aws:iam::<follower account id>:role/Combine-<ShardId>-Endpoints"
+            "arn:aws:iam::<follower account id>:role/Combine-<ShardId>-Endpoints",
+            "arn:aws:iam::<follower account id>:role/Combine-<ShardId>-I-Alerts-Event-Ingest"
           ]
         }
       }
@@ -117,7 +135,13 @@ The Follower Account's servers assume this Role with their Instance Profile cred
 }
 ```
 
-Use the condition rather than listing the two Role ARNs as the `Principal`. The Follower Account's Roles do not exist until its build creates them, and IAM does not accept a Role ARN as a `Principal` if that Role does not exist.
+:::warning
+
+In Combine 3.15 and later, if the condition leaves out the Alerts Event Ingest Lambda Function's Role, every Alert Event that the Follower Account raises is dropped. Listing that Role is harmless on earlier releases, so add it before you upgrade a Follower Account to Combine 3.15 or later.
+
+:::
+
+Use the condition rather than listing the Role ARNs as the `Principal`. The Follower Account's Roles do not exist until its build creates them, and IAM does not accept a Role ARN as a `Principal` if that Role does not exist.
 
 _NOTE: With a Role, the credentials that the Follower Account's TAP issues to users come from a chained Role session, which AWS limits to one hour. Keep the Follower Account's `combine.tap.users.session.duration.limit`, `combine.tap.users.session.duration.default`, and `combine.tap.users.session.dashboard.duration.default` Configuration Values at their default of `3600` or less._
 
@@ -276,6 +300,13 @@ The build performs the normal steps (see [Performing Deployment (New Account)](.
 2. Run `upgrade` with each Follower Account's profile. Each run uses the Follower Account's `leaderAccountRoleArn` (or User Management Account Access Key), so keep those fields in its profile.
 3. For a Combine Deployment in more than one Region, upgrade each Region's profile in the same order. (See [Multi-Region Deployment](../how-to-deploy-multiple-regions.md).)
 
+:::info[Combine 3.15 and later]
+
+- **Before you upgrade a Follower Account** that uses a Role (Option A) with a Trust Policy condition, add the Alerts Event Ingest Lambda Function's Role to the condition. (See [Option A: IAM Role](#option-a-iam-role).)
+- **Move the existing Alert Events.** Alert Events raised before the upgrade stay in each AWS Account's own Table until they are moved. An upgrade from Combine 3.14 with `upgrade_to_3_dot_15` moves them. After an upgrade from an earlier 3.15 release, run `upgrade_alert_events_to_3_dot_15_dot_3` with the Master Region profile of the User Management Account, then of each Follower Account. In a Follower Account, it moves the Alert Events to the User Management Account. In the User Management Account, it records the Combine Account of its own Alert Events. It skips Alert Events that were already moved, so you can run it again if it reports a failure.
+
+:::
+
 For the `upgrade` command itself, see [Performing Deployment Upgrade (Existing Account)](../how-to-combine-deployment.md#performing-deployment-upgrade-existing-account).
 
 ## Cross Account Role Assumption
@@ -309,6 +340,8 @@ To rotate an IAM User Access Key (Option B):
 
 A Role (Option A) has no long lived credential to rotate. To point the Follower Account at a different Role, update the `.../userManagementAccount/role` Secret and run the Instance Refresh.
 
+In Combine 3.15 and later, the Follower Account's Alerts Event Ingest Lambda Function also reads these Secrets. It reads them again every five minutes, so it picks up a change without an Instance Refresh.
+
 When you switch from an Access Key to a Role, delete both Access Key Secrets immediately, without a recovery window, because the Access Key pair is used whenever it is present, and a Secret that is only scheduled for deletion still stops the Follower Account's servers from reading the Role Secret:
 
 ```bash
@@ -328,7 +361,7 @@ Switching to a different Role or IAM User also changes the Follower principal's 
 
 To remove a Follower Account completely:
 
-1. Delete the Follower Account's Combine Deployment with its profile. (See [Delete/Uninstall a Combine Deployment](../how-to-delete-combine-deployment.md).) In Combine 3.14.10.3 and later, `destroy` run with the Follower Account's Master Region profile first lists the Follower Account's TAP Role Mappings in the User Management Account (those with the Follower Account's AWS Account ID and its `tapMissionName` as the Account Label). If you confirm, it removes them from every User and Server and deletes them.
+1. Delete the Follower Account's Combine Deployment with its profile. (See [Delete/Uninstall a Combine Deployment](../how-to-delete-combine-deployment.md).) In Combine 3.14.10.3 and later, `destroy` run with the Follower Account's Master Region profile first lists the Follower Account's TAP Role Mappings in the User Management Account (those with the Follower Account's AWS Account ID and its `tapMissionName` as the Account Label). If you confirm, it removes them from every User and Server and deletes them. In Combine 3.15 and later, after it deletes the CloudFormation Stacks, it also deletes the Follower Account's Alert Events from the User Management Account and removes the Follower Account from the list of Combine Accounts that a User Group can filter on.
 2. If you declined, or you use an earlier release, remove them in the User Management Account's TAP: remove the Follower Account's Roles from each user, then delete its TAP Role Mappings. Search the **AWS Roles** page for the Follower Account's `tapMissionName`.
 3. Remove the Follower Account from the Trust Policy of the Follower principal, or delete the principal if no other Follower Account uses it.
 4. Remove the Follower Account's profile from `clients.json`.
@@ -338,6 +371,7 @@ To remove a Follower Account completely:
 - **Running `build` again.** In Combine 3.14.10.3 and later, `build` and `rebuild_aws_roles` skip a default TAP Role Mapping that already exists for the same emulated partition, AWS Account, Account Label, and IAM Role. Earlier releases write a new set each time, so a second `build` with the same profile (for example, after a failed build) leaves duplicates in the User Management Account. Delete the duplicates in TAP. A second `build` also detects the existing Certificate Authority chain and asks you to confirm before it continues. For a Follower Account, confirming re-copies the User Management Account's Certificate Authority chain.
 - **The User Management Account's Certificate Authority is shared.** Every Follower Account issues its server certificates with the User Management Account's signer and reads its passwords at runtime. Contact the Combine Support Team before you rebuild the User Management Account's Certificate Authority chain, because each Follower Account then needs its certificates rebuilt as well.
 - **Converting an existing Combine Deployment into a Follower Account** is not covered by this procedure. Contact the Combine Support Team.
+- **Name each Combine Account.** In Combine 3.15 and later, the **Combine Accounts** filter of a User Group lists the User Management Account and each Follower Account by the **Customer Name** set in its own TAP Dashboard (**Admin Settings > TAP Settings > Application Configuration**). Give each one a distinct Customer Name, or they can be told apart only by AWS Account ID and Shard ID. The filter shows the new name once you save it.
 
 ## Troubleshooting
 
@@ -347,4 +381,5 @@ To remove a Follower Account completely:
 - **The build prints `Could not create default AWS Role mappings for CAP/SCAP!`.** The tool could not write to the User Management Account's Tables. Fix the User Management Account access, then run `rebuild_aws_roles` with the Follower Account's profile. In Combine 3.14.10.3 and later it skips mappings that already exist. Earlier releases add a new set each time it runs, so with those, run it only when the mappings are missing.
 - **`AccessDenied` from STS for the Follower Role.** STS returns `AccessDenied`, not `NoSuchEntity`, for a Role that does not exist. First confirm the Role exists in the User Management Account with exactly the `followerConfigRole` name (and path), then check its Trust Policy, that the `CombinePolicy[<ShardId>]FollowerAccount` Managed Policy is attached, and any Permissions Boundary or Service Control Policy. In the Follower Account's server logs, look for `Could not assume Role` errors that name the Follower Role and the `CombineUserManagementAccount` Session Name. (See [View Combine Logs](../../operations/how-to-view-combine-logs.md).)
 - **`Could not assume Default Role in AWS Account [<account id>]` in the Endpoint Server logs.** If the caller in the nested error is `assumed-role/<followerConfigRole>/CombineUserManagementAccount`, the Follower Role worked and the target Role is the problem. Confirm the target Role exists and trusts the User Management Account. (See [Cross Account Role Assumption](#cross-account-role-assumption).)
+- **A Follower Account's Alert Events do not appear (Combine 3.15 and later).** Check the `Combine_Lambda_Alerts_Event_Ingest` Log Group (`Combine_<ShardId>_Lambda_Alerts_Event_Ingest` if the Follower Account has a Shard ID) in the Follower Account's Master Region. `AccessDenied` from `sts:AssumeRole` means the Follower Role's Trust Policy does not allow the Lambda Function's Role ([Option A: IAM Role](#option-a-iam-role)). `No User Management Account Credential was provided!` means neither credential Secret exists. A timeout means the Lambda Function cannot reach the AWS endpoints it needs. (See [Lambda Host VPC](../../../start-here/10-advanced-features/lambda-host-vpc.md).)
 - **You created or fixed the Follower principal after the build.** Run an Instance Refresh (or `instance_refresh`) so the Follower Account's servers start with working access to the User Management Account.

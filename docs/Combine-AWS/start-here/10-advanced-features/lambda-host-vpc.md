@@ -13,7 +13,7 @@ Each function name gains a `<ShardId>_` element after `Combine_` when you set a 
 | `Combine_CFN_CF_Configuration_Value` | Master Region | Backs the CloudFormation Custom Resources that write Combine Configuration Values. | DynamoDB, and the CloudFormation response bucket (S3) |
 | `Combine_CFN_CF_Configure_Combine_Firewall` | Every Region | Backs the CloudFormation Custom Resource that routes Combine VPC traffic through the Combine Firewall. | EC2, and the CloudFormation response bucket (S3) |
 | `Combine_CFN_CF_Configure_Combine_Firewall_Rule_Group` | Every Region | Backs the CloudFormation Custom Resource that creates the Combine Firewall override Rule Group. | Network Firewall, and the CloudFormation response bucket (S3) |
-| `Combine_Alerts_Event_Ingest` | Master Region | Stores Alert Events. | DynamoDB |
+| `Combine_Alerts_Event_Ingest` | Master Region | Stores Alert Events. | DynamoDB. In a Follower Account (Combine 3.15 and later): DynamoDB **in the User Management Account's Master Region**, Secrets Manager, and STS |
 | `Combine_Alerts_Event_Listener_Firewall` | Every Region | Turns Combine Firewall alerts into Alert Events. | SNS **in the Master Region** |
 
 The Combine Environment Health Check Lambda Function (`Combine_Environment_Health_Check_VPC_<VpcName>`) is not affected. It is always attached to the Combine VPC, because it checks the emulated endpoints through the Combine VPC's DNS.
@@ -37,6 +37,7 @@ Each Lambda Function must be able to reach the following AWS Endpoints:
 - S3
 - SNS
 - Network Firewall
+- Secrets Manager and STS (a Follower Account in Combine 3.15 and later)
 
 This will require one of the following:
 
@@ -50,11 +51,13 @@ This will require one of the following:
 		- EC2 (`com.amazonaws.<region>.ec2`)
 		- Network Firewall (`com.amazonaws.<region>.network-firewall`)
 		- SNS (`com.amazonaws.<region>.sns`)
+		- Secrets Manager (`com.amazonaws.<region>.secretsmanager`) and STS (`com.amazonaws.<region>.sts`), for a Follower Account in Combine 3.15 and later
 
 Also confirm network access to the following:
 
 - **CloudFormation Bucket.** The `CFN_CF` Lambda Functions report their result to CloudFormation by uploading it to a Presigned URL in the CloudFormation S3 Bucket owned by AWS (`cloudformation-custom-resource-response-<region>`). If you use an S3 Gateway Endpoint, then ensure the Endpoint Policy must allows `s3:PutObject` to that bucket. If the upload fails, the Stack does not immediately fail right away. It idles until the Custom Resource time out (15 minutes).
 - **Additional Regions.** If you have deployed a multiple Region Combine Deployment: `Combine_Alerts_Event_Listener_Firewall` publishes to an SNS Topic in the Master Region. An SNS Interface Endpoint in an additional Region does not reach the Master Region's SNS Topic, so the Subnets there need another path to it, such as a NAT Gateway or an Outbound HTTP Proxy. The Alert Events from that Region's Combine Firewall are lost otherwise.
+- **Follower Accounts.** In Combine 3.15 and later, the `Combine_Alerts_Event_Ingest` Lambda Function of a Follower Account stores Alert Events in the User Management Account's `combine-[<shard id>-]alerts-event-stream` Table, in the User Management Account's Master Region. It reads the Follower credential Secrets from Secrets Manager first and, when the Follower principal is an IAM Role, assumes that Role with STS. (See [Multiple Accounts](../../tutorials/operations-self-service-deployment/advanced-combine-deployments/2-multiple-accounts.md).) A DynamoDB Gateway Endpoint reaches only its own Region, so if the two Master Regions differ, the Subnets need another path to DynamoDB, such as a NAT Gateway or an Outbound HTTP Proxy. If the Gateway Endpoint has an Endpoint Policy, it must allow `dynamodb:UpdateItem` on the User Management Account's Table. The Follower Account's Alert Events are lost otherwise.
 
 ## CloudFormation Parameters
 
