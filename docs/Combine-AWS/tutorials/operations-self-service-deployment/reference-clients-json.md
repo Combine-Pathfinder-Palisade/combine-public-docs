@@ -21,6 +21,15 @@ This page is a reference for the parts of `clients.json` that need more detail t
 - The Combine Policy CloudFormation Stack is only created in the Master Region, so `combinePolicyStackParameters` is only read there.
 - `upgrade` keeps each stack's current Parameter values (other than setting `BricksReleaseVersion` on each Combine VPC CloudFormation Stack) and does not apply these fields. To change a Parameter on an existing stack, update the stack in the AWS Console.
 
+:::info[Combine 3.15 and later]
+`upgrade` also applies these fields to the existing stacks:
+
+- `upgrade` starts from each stack's current Parameter values, then replaces them with every value in `combineStackParameters`, `combinePolicyStackParameters` (Master Region only), and the matching `combineVPCStacks` entry. `clients.json` therefore wins over a change made in the AWS Console. To change a Parameter on an existing stack, change it in `clients.json` and run `upgrade`. If you change a Parameter in the AWS Console instead, update `clients.json` too whenever it already sets that Parameter, or the next `upgrade` sets it back.
+- A Parameter that you do not set in `clients.json` keeps its current value. A Parameter that is new in the release takes its template default.
+- The tool output shows `REPLACE parameter [<name>] with value [<value>]` when a `clients.json` value replaces a current value, and `ADD parameter [<name>] with value [<value>]` otherwise.
+- When a release removes a Parameter from a template, the first `upgrade` skips it (`Skipping obsolete Parameter [<name>] for Stack [<stack>]`). Delete it from `clients.json` afterwards. Once the stack no longer has the Parameter, every later `upgrade` stops at that stack with `Parameter [<name>] is set but does not exist in the CloudFormation template for Stack [<stack>]!`.
+:::
+
 ### Parameters the Tool Sets
 
 The tool fills in these Parameters from other `clients.json` fields and from the emulated partition:
@@ -125,7 +134,7 @@ Each Combine VPC CloudFormation Stack creates one Combine VPC with its Combine F
 | `EnableAirgapAccessEKSForCidrBlocks` | (blank) | Comma-separated IPv4 CIDR blocks | Limits the `EnableAirgapAccessEKS` exemption rules to traffic from these CIDR blocks, such as the subnets of your EKS Nodes. Blank allows every source. |
 | `EnableAirgapAccessSSM` | `true` | `true`, `false` | Adds Combine Firewall exemption rules that let the AWS SSM Agent make commercial outbound calls. (See [Configure the SSM Agent](../operations/how-to-configure-ssm-agent.md).) |
 | `CombineFirewallOverrideRuleGroupBuild` | `true` | `true`, `false` | Builds the Combine Firewall Override Rule Group that an `Admin` manages from the TAP Dashboard. |
-| `VpcEndpointEc2InstanceConnectBuild` | `false` | `true`, `false` | Builds an EC2 Instance Connect Endpoint, which allows SSH connections without SSH keys or external access. An AWS account can have at most 5 EC2 Instance Connect Endpoints per Region and 1 per VPC; the `build` and `upgrade` commands check this before they change anything. Before Combine 3.15 the default was `true`. An `upgrade` keeps the value a VPC Stack already has. |
+| `VpcEndpointEc2InstanceConnectBuild` | `false` | `true`, `false` | Builds an EC2 Instance Connect Endpoint, which allows SSH connections without SSH keys or external access. An AWS account can have at most 5 EC2 Instance Connect Endpoints per Region and 1 per VPC; the `build` and `upgrade` commands check this before they change anything. Before Combine 3.15 the default was `true`. An `upgrade` keeps the value a VPC Stack already has, unless its `combineVPCStacks` entry sets one. |
 
 The defaults of `VpcCidrBlockCombine`, `VpcCidrBlockCombineFirewall`, and `VpcCidrBlockCustomer` sit inside the default `VpcCidrBlock`. If you change `VpcCidrBlock`, set each of them to a range inside `VpcCidrBlock` or an Auxiliary CIDR Block (or set `VpcCustomerSubnetsBuild` to `false`).
 

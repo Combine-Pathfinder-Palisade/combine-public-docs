@@ -9,7 +9,7 @@ After Combine is installed in your account, use this guide to get your credentia
 
 ## User Account Credentials
 
-Each Combine user receives a Credential Package, usually by email. The Credential Package is a `.zip` file that you usually download from a temporary link in the email. For security reasons, the link expires after eight hours.
+Each Combine user receives a Credential Package, usually by email. The Credential Package is a `.zip` file that you usually download from a temporary link in the email. For security reasons, the link expires, and the email tells you how long it lasts. By default, the link lasts 12 hours in Combine 3.15 and later, and eight hours in earlier releases. In Combine 3.15 and later, your Combine administrator can extend it to up to 7 days (see [Presigned URL IAM User](10-advanced-features/presigned-url-iam-user.md)).
 
 If the link has expired, ask your Combine administrator to resend it with the **Resend Bundle URL** Certificate Action on your User in the TAP Dashboard. Once you can access the TAP Dashboard, you can download your Credential Package at any time with the **Download Certificates Bundle** button on the Home page.
 
