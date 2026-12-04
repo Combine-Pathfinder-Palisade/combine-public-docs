@@ -18,7 +18,7 @@ The CloudFormation Template has several CloudFormation Parameters that support a
 
 | CloudFormation Parameter | Description |
 | --- | --- |
-| `EnablePermissionsServiceAccountUserCredentials` | Set to `true` for certain Combine network topologies. The default value is `true`. |
+| `EnablePermissionsServiceAccountUserCredentials` | Set to `true` to allow the Combine Provisioning Role to create IAM Users whose names begin with `combine-`, and their Access Keys. Combine 3.15 and later needs this for the [Presigned URL IAM User](./10-advanced-features/presigned-url-iam-user.md). The default value is `true`. |
 | `ProvisioningRoleNameOverride` | Changes the default name of the Combine Provisioning Role. The default name is `Combine-Provisioning-Role`. |
 | `PrincipalAccount` | Set to `true` to allow the Combine Provisioning Role to be assumed from a Combine DevOps account. The default value is `true`. |
 | `PrincipalAccountNumberOverride` | Changes the default account number for the Combine DevOps account. Use this if you deploy Combine yourself with the internal automation tool. |
