@@ -40,6 +40,82 @@ Use it if the Combine Firewall exemptions for EKS are off or do not include your
 
 To install it, see the [combine-eks-rewriter-addon directory](https://github.com/Combine-Pathfinder-Palisade/combine-examples/tree/main/combine-eks-rewriter-addon) of the public Combine examples repository.
 
+2. Configure and install the release
+Save the following as customer-values.yaml. This example scopes admission to VPC CNI Pods and uses example C2S routing. Replace the repository, image tag as needed, region, suffix, and account list with values approved for the deployment. Check the actual commercial image references for the add-on version you intend to run.
+
+image:
+  repository: "<customer-accessible-registry>/combine-eks-rewriter-addon"
+  tag: "1.0.0"
+
+combine:
+  isoRegion: us-iso-east-1
+  isoDnsSuffix: c2s.ic.gov
+  addonEcrAccounts: "602401143452"
+
+webhook:
+  failurePolicy: Ignore
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: kube-system
+  objectSelector:
+    matchLabels:
+      k8s-app: aws-node
+Set CHART to the supplied chart archive or unpacked chart directory. The chart mounts the Secret at /tls. Helm places the public CA in the webhook configuration so the Kubernetes API server can validate the serving certificate.
+
+CHART=./chart
+
+helm install combine-eks-rewriter "$CHART" \
+  --namespace combine-system \
+  --values customer-values.yaml \
+  --set-file webhook.caCert=certs/ca.crt \
+  --wait --timeout 5m
+
+kubectl -n combine-system rollout status deployment/combine-eks-rewriter \
+  --timeout=5m
+The chart reviewed for this guide defaults to two replicas and uses host port 8443. Allocate at least two eligible workers with that port available for the default deployment.
+
+#### To Configure and install the release
+
+Save the following as `customer-values.yaml`. This example scopes admission to VPC CNI Pods and uses example C2S routing. Replace the repository, image tag as needed, region, suffix, and account list with values approved for the deployment. Check the actual commercial image references for the add-on version you intend to run.
+
+```yaml
+image:
+  repository: "<customer-accessible-registry>/combine-eks-rewriter-addon"
+  tag: "1.0.0"
+
+combine:
+  isoRegion: us-iso-east-1
+  isoDnsSuffix: c2s.ic.gov
+  addonEcrAccounts: "602401143452"
+
+webhook:
+  failurePolicy: Ignore
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: kube-system
+  objectSelector:
+    matchLabels:
+      k8s-app: aws-node
+```
+The image URL structure will depend on how the webhook is delievered to your account. 
+
+Set `CHART` to the supplied chart archive or unpacked chart directory. The chart mounts the Secret at `/tls`. Helm places the public CA in the webhook configuration so the Kubernetes API server can validate the serving certificate.
+
+```bash
+CHART=./chart
+
+helm install combine-eks-rewriter "$CHART" \
+  --namespace combine-system \
+  --values customer-values.yaml \
+  --set-file webhook.caCert=certs/ca.crt \
+  --wait --timeout 5m
+
+kubectl -n combine-system rollout status deployment/combine-eks-rewriter \
+  --timeout=5m
+```
+
+The chart reviewed for this guide defaults to two replicas and uses host port `8443`. Allocate at least two eligible workers with that port available for the default deployment.
+
 ### Images Outside ECR
 
 Add-ons and Helm charts that pull from registries outside ECR (such as `registry.k8s.io` or `quay.io`) are blocked by the Combine Firewall either way, and the Combine EKS Add-On Rewriter does not rewrite them. Copy those images into ECR.
